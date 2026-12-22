@@ -271,12 +271,12 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
         ? window.location.origin + "/view-bill.html?token=" + shareToken
         : "";
       const smsText = encodeURIComponent(
-        "Royal Laundry & Dry Cleaners\\n" +
-        "Your bill is ready!\\n" +
-        "Bill No: " + (result.data.bill_number || currentBillId) + "\\n" +
+        "Royal Laundry & Dry Cleaners\n" +
+        "Your bill is ready!\n" +
+        "Bill No: " + (result.data.bill_number || currentBillId) + "\n" +
         "Total: " + money(result.data.total) +
-        (billLink ? "\\nView your bill: " + billLink : "") +
-        "\\nThank you!"
+        (billLink ? "\nView your bill: " + billLink : "") +
+        "\nThank you!"
       );
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
       pendingSmsLink = isIOS
