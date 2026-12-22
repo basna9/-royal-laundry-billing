@@ -97,6 +97,60 @@ $("previewNotesRow").style.display = notes ? "block" : "none";
 $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").addEventListener("click",()=>addItem());
   $("resetBillBtn").addEventListener("click",()=>resetForm());
   $("printBtn").addEventListener("click",()=>window.print());
+  $("shareImageBtn").addEventListener("click", shareBillAsImage);
+
+  async function shareBillAsImage() {
+    const button = $("shareImageBtn");
+    const receipt = $("receiptPreview");
+    if (!window.html2canvas) {
+      message("billMessage", "Image sharing could not load. Please check your internet connection and try again.", true);
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Preparing image…";
+    try {
+      const canvas = await window.html2canvas(receipt, {
+        scale: Math.min(3, Math.max(2, window.devicePixelRatio || 2)),
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+        ignoreElements: element => element.classList?.contains("no-print")
+      });
+
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not create image.")), "image/png");
+      });
+      const billNo = ($("billNumber").value.trim() || "bill").replace(/[^a-z0-9_-]/gi, "-");
+      const file = new File([blob], "Royal-Laundry-Bill-" + billNo + ".png", { type: "image/png" });
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Royal Laundry Bill",
+          text: "Royal Laundry & Dry Cleaners bill"
+        });
+        message("billMessage", "Choose WhatsApp in the share menu to send the bill image.");
+      } else {
+        const imageUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = imageUrl;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(imageUrl), 30000);
+        message("billMessage", "Bill image downloaded. Open WhatsApp and attach the saved image.");
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        message("billMessage", "Could not share the bill image: " + (error?.message || "Please try again."), true);
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = "Share bill image";
+    }
+  }
   $("linkInfoBtn").addEventListener("click",()=>message("linkInfo","Device linking is not enabled yet. Implement the secure Edge Function before sharing account access."));
   function resetForm(){ $("billForm").reset(); $("billDate").value=isoToday(); currentBillId=null; items=[]; addItem(); message("billMessage",""); updatePreview(); }
   function authError(e){return e?.message||"Something went wrong. Check your connection and Supabase setup.";}
