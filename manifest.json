@@ -1,11 +1,20 @@
 {
-  "name": "Royal Laundry Billing",
+  "id": "./",
+  "name": "Royal Laundry & Dry Cleaners Billing",
   "short_name": "Royal Billing",
-  "description": "Royal Laundry & Dry Cleaners shared billing app",
-  "start_url": "./index.html",
+  "description": "Royal Laundry & Dry Cleaners billing app",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f4f7fb",
   "theme_color": "#145da0",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/royal-laundry-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
