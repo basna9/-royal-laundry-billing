@@ -7,14 +7,14 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f7fb",
+  "background_color": "#ffffff",
   "theme_color": "#145da0",
   "icons": [
     {
-      "src": "./icons/royal-laundry-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./royal_laundry_logo_transparent.png",
+      "sizes": "706x709",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
