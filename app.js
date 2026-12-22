@@ -4,7 +4,7 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null;
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null;
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -98,6 +98,17 @@ $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").a
   $("resetBillBtn").addEventListener("click",()=>resetForm());
   $("printBtn").addEventListener("click",()=>window.print());
   $("shareImageBtn").addEventListener("click", shareBillAsImage);
+  $("sendBillSmsBtn").addEventListener("click", () => {
+    if (pendingSmsLink) window.location.href = pendingSmsLink;
+  });
+  $("sendBillWhatsAppBtn").addEventListener("click", async () => {
+    $("shareChoices").classList.add("hidden");
+    await shareBillAsImage();
+  });
+  $("sendBillLaterBtn").addEventListener("click", () => {
+    $("shareChoices").classList.add("hidden");
+    message("billMessage", "Bill saved. You can share it later using the receipt buttons.");
+  });
 
   async function shareBillAsImage() {
     const button = $("shareImageBtn");
@@ -253,27 +264,30 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     await loadBills();
     updatePreview();
 
-    if (shareToken && $("customerPhone").value.trim()) {
-      const billLink = window.location.origin +
-        "/view-bill.html?token=" + shareToken;
-
+    const phone = $("customerPhone").value.trim();
+    if (phone) {
+      const shareToken = result.data.share_token;
+      const billLink = shareToken
+        ? window.location.origin + "/view-bill.html?token=" + shareToken
+        : "";
       const smsText = encodeURIComponent(
-        "Royal Laundry & Dry Cleaners\n" +
-        "Your bill is ready!\n" +
-        "Bill No: " + (result.data.bill_number || currentBillId) + "\n" +
-        "Total: " + money(result.data.total) + "\n" +
-        "View your bill: " + billLink +
-        "\nThank you!"
+        "Royal Laundry & Dry Cleaners\\n" +
+        "Your bill is ready!\\n" +
+        "Bill No: " + (result.data.bill_number || currentBillId) + "\\n" +
+        "Total: " + money(result.data.total) +
+        (billLink ? "\\nView your bill: " + billLink : "") +
+        "\\nThank you!"
       );
-
-      const phone = $("customerPhone").value.trim();
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-
-      const smsLink = isIOS
+      pendingSmsLink = isIOS
         ? "sms:" + phone + "&body=" + smsText
         : "sms:" + phone + "?body=" + smsText;
-
-      window.location.href = smsLink;
+      $("shareChoices").classList.remove("hidden");
+      $("shareChoices").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      pendingSmsLink = null;
+      $("shareChoices").classList.add("hidden");
+      message("billMessage", "Bill saved. Add a customer phone number to send it by SMS or WhatsApp.");
     }
   });                                 
 
