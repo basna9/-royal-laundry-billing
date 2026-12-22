@@ -60,6 +60,15 @@
           <label>Notes (optional)<textarea id="notes" rows="2" placeholder="Special instructions"></textarea></label>
           <div class="button-row"><button type="submit" id="saveBillBtn">Save bill</button><button type="button" class="secondary" id="resetBillBtn">Clear form</button></div>
           <p id="billMessage" class="message" role="status"></p>
+          <section id="shareChoices" class="share-choices hidden" aria-live="polite">
+            <h3>Bill saved! How would you like to send it?</h3>
+            <p class="muted">Choose a sharing method, or send it later.</p>
+            <div class="button-row">
+              <button type="button" id="sendBillSmsBtn">Send by SMS</button>
+              <button type="button" id="sendBillWhatsAppBtn" class="whatsapp-button">Send by WhatsApp</button>
+              <button type="button" id="sendBillLaterBtn" class="secondary">Later</button>
+            </div>
+          </section>
         </form>
         <section class="panel receipt" id="receiptPreview">
           <img src="royal_laundry_logo_transparent.png" alt="Royal Laundry Logo" class="receipt-logo">
