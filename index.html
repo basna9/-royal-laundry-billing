@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#145da0">
   <meta name="description" content="Royal Laundry & Dry Cleaners billing app">
   <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=5">  <title>Royal Laundry Billing</title>
+<link rel="stylesheet" href="styles.css?v=6">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <header class="topbar">
@@ -80,7 +80,7 @@
   <strong>Notes:</strong> <span id="previewNotes"></span>
 </p>
 <p class="signature">Customer signature: __________________</p>
-          <button id="printBtn" type="button" class="secondary no-print">Print / Save PDF</button>
+          <div class="button-row no-print"><button id="shareImageBtn" type="button">Share bill image</button><button id="printBtn" type="button" class="secondary">Print / Save PDF</button></div>
         </section>
       </section>
 
@@ -192,6 +192,7 @@
   <footer>Royal Laundry & Dry Cleaners · Billing app</footer>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
