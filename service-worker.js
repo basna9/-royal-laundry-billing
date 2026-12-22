@@ -1,12 +1,14 @@
-
-const CACHE = "royal-laundry-shell-v7";
+const CACHE = "royal-laundry-shell-v8";
 
 const CORE = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./manifest.json"
+  "./config.js",
+  "./manifest.json",
+  "./icons/royal-laundry-icon.svg",
+  "./royal_laundry_logo_transparent.png"
 ];
 
 self.addEventListener("install", event => {
@@ -35,10 +37,8 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (
-    request.method !== "GET" ||
-    url.origin !== self.location.origin
-  ) return;
+  // Never cache Supabase/API requests or non-GET requests.
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(request)
