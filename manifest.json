@@ -12,7 +12,7 @@
   "icons": [
     {
       "src": "./royal_laundry_logo_transparent.png",
-      "sizes": "706x709",
+      "sizes": "any",
       "type": "image/png",
       "purpose": "any"
     }
