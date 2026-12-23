@@ -156,3 +156,14 @@ button:disabled{opacity:.65;cursor:wait}
 .ready-notice p{overflow-wrap:anywhere}
 .ready-notice .actions{margin-top:10px}
 @media(max-width:600px){.ready-notice .actions{width:100%}.ready-notice .actions button{flex:1}}
+
+.payment-selected{margin:18px 0;padding:20px;border-radius:14px;background:var(--blue2);display:flex;flex-direction:column;gap:5px}
+.payment-selected span{font-size:13px;font-weight:700;color:var(--blue)}
+.payment-selected strong{font-size:30px;color:var(--blue);font-variant-numeric:tabular-nums}
+.payment-selected small{font-size:12px}
+.payment-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.payment-summary-card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.payment-summary-card span{font-size:13px;font-weight:700;color:var(--muted)}
+.payment-summary-card strong{font-size:19px;color:var(--ink);overflow-wrap:anywhere}
+.payment-summary-card small{font-size:11px}
+@media(max-width:600px){.payment-summary-grid{grid-template-columns:1fr}.payment-summary-card{padding:12px}.payment-selected strong{font-size:27px}}
