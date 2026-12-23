@@ -312,6 +312,7 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
           <div>
             <strong>Bill #${safe(b.bill_number || "—")} · ${safe(b.customer_name)}</strong>
             <p class="muted">${safe(b.bill_date)} · ${safe(b.customer_phone || "No phone")}</p>
+            <p><span class="payment-status ${b.payment_status === "PAID" ? "paid" : "pending"}">${safe(b.payment_status === "PAID" ? "PAID" : "PAYMENT PENDING")}</span></p>
             <strong>${money(b.total)}</strong>
           </div>
           <div class="actions">
