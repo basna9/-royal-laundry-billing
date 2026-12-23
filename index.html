@@ -320,6 +320,11 @@
           </div>
           <label class="collection-search-label" for="collectionSearch">Search bills</label>
           <input id="collectionSearch" class="collection-search" type="search" placeholder="Enter bill number or customer name" autocomplete="off" aria-label="Search clothes collection bills">
+          <label class="collection-sort-label" for="collectionSort">Sort bill numbers</label>
+          <select id="collectionSort" class="collection-sort" aria-label="Sort bill numbers">
+            <option value="ascending" selected>Ascending (low to high)</option>
+            <option value="descending">Descending (high to low)</option>
+          </select>
           <div class="collection-summary" id="collectionSummary">Loading collection records…</div>
           <nav class="collection-filter-tabs" aria-label="Collection status">
             <button type="button" class="collection-filter active" data-collection-filter="pending">Awaiting Collection</button>
@@ -336,6 +341,6 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
