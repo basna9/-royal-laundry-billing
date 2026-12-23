@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=11">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=12">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <header class="topbar">
@@ -40,9 +40,7 @@
         <button class="tab active" data-page="new">＋ New Bill</button>
         <button class="tab" data-page="saved">▤ Saved Bills</button>
         <button class="tab" data-page="settings">⚙ Settings</button>
-        <button class="tab" data-page="dailyJournal">📒 Daily Journal</button>
-        <button class="tab" data-page="recordExpense">＋ Record Expense</button>
-        <button class="tab" data-page="monthlyLedger">📚 Monthly Ledger</button>
+        <button class="tab" data-page="journal">📒 Journal & Ledger</button>
         <button class="tab" data-page="totalPayments">₹ Total Payments</button>
       </nav>
 
@@ -116,7 +114,18 @@
           <hr><h3>Data safety</h3><p class="muted">Bills are stored in the cloud. Keep your login secure and make regular backups once backup/export is implemented.</p>
         </section>
       </section>
-      <section id="dailyJournalPage" class="page hidden">
+      <section id="journalPage" class="page hidden">
+        <section class="panel journal-shell">
+          <div class="section-head">
+            <div><h2>📒 Journal & Ledger</h2><p class="muted">Choose the section you want to view.</p></div>
+          </div>
+          <nav class="journal-tabs" aria-label="Journal sections">
+            <button type="button" class="journal-tab active" data-journal-tab="dailyJournalPanel">Daily Journal</button>
+            <button type="button" class="journal-tab" data-journal-tab="recordExpensePanel">Record Expense</button>
+            <button type="button" class="journal-tab" data-journal-tab="monthlyLedgerPanel">Monthly Ledger</button>
+          </nav>
+          <div class="journal-tab-content">
+      <section id="dailyJournalPanel" class="journal-subpage active">
 <section class="panel">
           <h2>📒 Daily Journal</h2>
           <p class="muted">Track your daily laundry income and expenses.</p>
@@ -138,7 +147,7 @@
           </div>
         </section>
       </section>
-      <section id="recordExpensePage" class="page hidden">
+      <section id="recordExpensePanel" class="journal-subpage">
 <section class="panel">
           <h2>➕ Record an Expense</h2>
           <p class="muted">Record detergent, electricity, rent, salaries, and other expenses.</p>
@@ -184,7 +193,7 @@
           </form>
         </section>
       </section>
-      <section id="monthlyLedgerPage" class="page hidden">
+      <section id="monthlyLedgerPanel" class="journal-subpage">
 <section class="panel">
           <h2>📚 Monthly Ledger</h2>
           <label>
@@ -206,6 +215,9 @@
               </thead>
               <tbody id="ledgerBody"></tbody>
             </table>
+          </div>
+        </section>
+
           </div>
         </section>
       </section>

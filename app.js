@@ -15,8 +15,16 @@
   function showApp(user){ currentUser=user; $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden"); $("accountInfo").textContent="Signed in as "+(user.email||"account"); setPage("new"); loadBills(); }
   
 function isJournalSectionOpen() {
-  return ["dailyJournalPage", "recordExpensePage", "monthlyLedgerPage"]
-    .some(id => $(id) && !$(id).classList.contains("hidden"));
+  return $("journalPage") && !$("journalPage").classList.contains("hidden");
+}
+
+function setJournalTab(panelId) {
+  document.querySelectorAll(".journal-subpage").forEach(panel =>
+    panel.classList.toggle("active", panel.id === panelId)
+  );
+  document.querySelectorAll(".journal-tab").forEach(button =>
+    button.classList.toggle("active", button.dataset.journalTab === panelId)
+  );
 }
 
 function setPage(name) {
@@ -31,17 +39,14 @@ function setPage(name) {
     new: "New bill",
     saved: "Saved bills",
     settings: "Settings",
-    dailyJournal: "Daily Journal",
-    recordExpense: "Record Expense",
-    monthlyLedger: "Monthly Ledger",
+    journal: "Journal & Ledger",
     totalPayments: "Total Payments"
   })[name];
 
   if (name === "saved") renderSaved();
   if (name === "totalPayments") loadTotalPayments();
 
-  // Keep the journal data fresh whichever of its three pages is open.
-  if (["dailyJournal", "recordExpense", "monthlyLedger"].includes(name)) {
+  if (name === "journal") {
     loadJournal();
     if (!journalRefreshTimer) {
       journalRefreshTimer = setInterval(() => {
@@ -55,6 +60,9 @@ function setPage(name) {
 }
   
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+  document.querySelectorAll(".journal-tab").forEach(button =>
+    button.addEventListener("click", () => setJournalTab(button.dataset.journalTab))
+  );
   $("billDate").value=isoToday();
   function addItem(item={name:"",qty:1,wash:0,iron:0,dry:0}){
     const id=crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
