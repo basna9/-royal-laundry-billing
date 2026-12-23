@@ -26,10 +26,12 @@ function setPage(name) {
     new: "New bill",
     saved: "Saved bills",
     settings: "Settings",
-    journal: "Journal & Ledger"
+    journal: "Journal & Ledger",
+    totalPayments: "Total Payments"
   })[name];
 
   if (name === "saved") renderSaved();
+  if (name === "totalPayments") loadTotalPayments();
 
   // Refresh Journal & Ledger immediately when opened, then periodically
   // while the page remains visible. Stop polling when navigating away.
@@ -467,6 +469,88 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   else {showAuth();message("authMessage","Demo source loaded. Configure Supabase to enable account login and cloud saving.");}
   addItem();
   
+  // TOTAL PAYMENTS
+  function updatePaymentFilterVisibility() {
+    const period = $("paymentPeriodFilter").value;
+    $("paymentYearWrap").classList.toggle("hidden", period !== "year");
+    $("paymentMonthWrap").classList.toggle("hidden", period !== "month");
+    $("paymentDateWrap").classList.toggle("hidden", period !== "date");
+  }
+
+  function renderTotalPayments(rows) {
+    const period = $("paymentPeriodFilter").value;
+    const type = $("paymentTypeFilter").value;
+    const year = $("paymentYear").value;
+    const month = $("paymentMonth").value;
+    const date = $("paymentDate").value;
+    const filtered = rows.filter(b => {
+      const billDate = String(b.bill_date || "");
+      if (period === "year") return billDate.startsWith(year);
+      if (period === "month") return billDate.startsWith(month);
+      if (period === "date") return billDate === date;
+      return true;
+    });
+
+    const paidBills = filtered.filter(b => b.payment_status === "PAID");
+    const pendingBills = filtered.filter(b => b.payment_status !== "PAID");
+    const paid = paidBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
+    const pending = pendingBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
+    const all = paid + pending;
+    const selected = type === "PAID" ? paid : type === "PENDING" ? pending : all;
+    const selectedLabel = type === "PAID" ? "Paid" : type === "PENDING" ? "Payment Pending" : "All Payments";
+
+    $("selectedPaymentLabel").textContent = selectedLabel;
+    $("selectedPaymentTotal").textContent = money(selected);
+    $("totalPaidAmount").textContent = money(paid);
+    $("totalPendingAmount").textContent = money(pending);
+    $("totalAllAmount").textContent = money(all);
+    $("totalPaidCount").textContent = paidBills.length + (paidBills.length === 1 ? " bill" : " bills");
+    $("totalPendingCount").textContent = pendingBills.length + (pendingBills.length === 1 ? " bill" : " bills");
+    $("totalAllCount").textContent = filtered.length + (filtered.length === 1 ? " bill" : " bills");
+    $("paymentPeriodLabel").textContent =
+      period === "year" ? "Year " + year :
+      period === "month" ? month :
+      period === "date" ? date : "Overall · All dates";
+  }
+
+  async function loadTotalPayments() {
+    if (!sb || !currentUser) {
+      message("totalPaymentsMessage", "Please sign in to view total payments.", true);
+      return;
+    }
+    message("totalPaymentsMessage", "Loading payment totals…");
+    const allBills = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb.from("bills")
+        .select("total,payment_status,bill_date")
+        .eq("owner_id", currentUser.id)
+        .order("bill_date", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        message("totalPaymentsMessage", "Could not load payment totals: " + error.message, true);
+        return;
+      }
+      allBills.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    renderTotalPayments(allBills);
+    message("totalPaymentsMessage", allBills.length + (allBills.length === 1 ? " bill included." : " bills included."));
+  }
+
+  $("paymentTypeFilter").addEventListener("change", loadTotalPayments);
+  $("paymentPeriodFilter").addEventListener("change", () => {
+    updatePaymentFilterVisibility();
+    loadTotalPayments();
+  });
+  ["paymentYear", "paymentMonth", "paymentDate"].forEach(id => {
+    $(id).addEventListener("change", loadTotalPayments);
+  });
+  $("paymentYear").value = String(new Date().getFullYear());
+  $("paymentMonth").value = isoToday().slice(0, 7);
+  $("paymentDate").value = isoToday();
+  updatePaymentFilterVisibility();
+
   // JOURNAL & EXPENSES
   async function loadJournal() {
     if (!sb || !currentUser) {
@@ -584,12 +668,13 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   $("ledgerMonth").addEventListener("change", loadJournal);
   // Refresh immediately when returning to the app or its tab.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && $("journalPage") && !$("journalPage").classList.contains("hidden")) {
-      loadJournal();
-    }
+    if (document.hidden) return;
+    if ($("journalPage") && !$("journalPage").classList.contains("hidden")) loadJournal();
+    if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
   });
   window.addEventListener("focus", () => {
     if ($("journalPage") && !$("journalPage").classList.contains("hidden")) loadJournal();
+    if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
   });
   $("expenseDate").value = isoToday();
   $("journalDate").value = isoToday();
