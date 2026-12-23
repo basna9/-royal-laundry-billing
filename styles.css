@@ -307,3 +307,33 @@ hr{border-top-color:#e5ebf1}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Journal & Ledger internal section tabs */
+.journal-tabs{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:5px;
+  margin:8px 0 18px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#f1f5f8;
+}
+.journal-tab{
+  flex:1 1 auto;
+  background:transparent;
+  color:#506577;
+  box-shadow:none;
+  white-space:nowrap;
+}
+.journal-tab:hover:not(.active){background:#e3ebf2;box-shadow:none;transform:none}
+.journal-tab.active{background:var(--blue);color:#fff;box-shadow:0 3px 9px rgba(23,79,134,.16)}
+.journal-subpage{display:none}
+.journal-subpage.active{display:block}
+.journal-subpage>.panel{margin-bottom:0;box-shadow:none;border-color:var(--line)}
+.journal-tab-content{min-width:0}
+@media(max-width:600px){
+  .journal-tabs{display:grid;grid-template-columns:1fr;gap:6px}
+  .journal-tab{width:100%;text-align:center}
+}
