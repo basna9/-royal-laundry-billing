@@ -151,6 +151,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 button:disabled{opacity:.65;cursor:wait}
 
 
+.bill-card{flex-wrap:wrap}
 .ready-notice{flex-basis:100%;width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#f7faff}
 .ready-notice p{overflow-wrap:anywhere}
 .ready-notice .actions{margin-top:10px}
