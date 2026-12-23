@@ -551,6 +551,114 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   $("paymentDate").value = isoToday();
   updatePaymentFilterVisibility();
 
+  // QUICK CALCULATOR — independent of saved bill and payment data
+  let calcDisplay = "0";
+  let calcStored = null;
+  let calcOperator = null;
+  let calcWaitingForOperand = false;
+  let calcExpression = "";
+
+  function formatCalculatorValue(value) {
+    if (!Number.isFinite(value)) return "Error";
+    const rounded = Number(value.toPrecision(11));
+    return new Intl.NumberFormat("en-IN", {
+      maximumFractionDigits: 8,
+      useGrouping: true
+    }).format(rounded);
+  }
+
+  function updateCalculatorDisplay() {
+    $("calculatorValue").textContent = formatCalculatorValue(Number(calcDisplay));
+    $("calculatorExpression").textContent = calcExpression || "Ready";
+  }
+
+  function calculatorInputDigit(digit) {
+    if (calcWaitingForOperand || calcDisplay === "0" || calcDisplay === "Error") {
+      calcDisplay = digit;
+      calcWaitingForOperand = false;
+    } else if (calcDisplay.replace("-", "").length < 13) {
+      calcDisplay += digit;
+    }
+    updateCalculatorDisplay();
+  }
+
+  function calculatorChooseOperator(operator) {
+    const value = Number(calcDisplay);
+    if (!Number.isFinite(value)) return;
+    if (calcOperator && !calcWaitingForOperand) calculatorCompute();
+    calcStored = Number(calcDisplay);
+    calcOperator = operator;
+    calcWaitingForOperand = true;
+    calcExpression = formatCalculatorValue(calcStored) + " " + operator;
+    updateCalculatorDisplay();
+  }
+
+  function calculatorCompute() {
+    if (!calcOperator || calcStored === null || calcDisplay === "Error") return;
+    const current = Number(calcDisplay);
+    let result;
+    if (calcOperator === "+") result = calcStored + current;
+    else if (calcOperator === "−") result = calcStored - current;
+    else if (calcOperator === "×") result = calcStored * current;
+    else if (calcOperator === "÷") result = current === 0 ? NaN : calcStored / current;
+    calcExpression = formatCalculatorValue(calcStored) + " " + calcOperator + " " +
+      formatCalculatorValue(current) + " =";
+    calcDisplay = Number.isFinite(result) ? String(Number(result.toPrecision(11))) : "Error";
+    calcStored = null;
+    calcOperator = null;
+    calcWaitingForOperand = true;
+    updateCalculatorDisplay();
+  }
+
+  function calculatorAction(action, value) {
+    if (action === "digit") calculatorInputDigit(value);
+    else if (action === "decimal") {
+      if (calcWaitingForOperand || calcDisplay === "Error") {
+        calcDisplay = "0.";
+        calcWaitingForOperand = false;
+      } else if (!calcDisplay.includes(".")) calcDisplay += ".";
+      updateCalculatorDisplay();
+    } else if (action === "operator") calculatorChooseOperator(value);
+    else if (action === "equals") calculatorCompute();
+    else if (action === "clear") {
+      calcDisplay = "0"; calcStored = null; calcOperator = null;
+      calcWaitingForOperand = false; calcExpression = "";
+      updateCalculatorDisplay();
+    } else if (action === "sign" && calcDisplay !== "Error") {
+      calcDisplay = String(-Number(calcDisplay));
+      updateCalculatorDisplay();
+    } else if (action === "percent" && calcDisplay !== "Error") {
+      calcDisplay = String(Number(calcDisplay) / 100);
+      updateCalculatorDisplay();
+    } else if (action === "backspace" && !calcWaitingForOperand) {
+      calcDisplay = calcDisplay.length <= 1 || (calcDisplay.length === 2 && calcDisplay.startsWith("-"))
+        ? "0" : calcDisplay.slice(0, -1);
+      updateCalculatorDisplay();
+    }
+  }
+
+  document.querySelectorAll("[data-calc]").forEach(button => {
+    button.addEventListener("click", () =>
+      calculatorAction(button.dataset.calc, button.dataset.value)
+    );
+  });
+  document.addEventListener("keydown", event => {
+    const page = $("totalPaymentsPage");
+    if (!page || page.classList.contains("hidden") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+    if (/^\d$/.test(event.key)) calculatorAction("digit", event.key);
+    else if (event.key === ".") calculatorAction("decimal");
+    else if (event.key === "+") calculatorAction("operator", "+");
+    else if (event.key === "-") calculatorAction("operator", "−");
+    else if (event.key === "*") calculatorAction("operator", "×");
+    else if (event.key === "/") { event.preventDefault(); calculatorAction("operator", "÷"); }
+    else if (event.key === "Enter" || event.key === "=") { event.preventDefault(); calculatorAction("equals"); }
+    else if (event.key === "Backspace") calculatorAction("backspace");
+    else if (event.key === "Escape") calculatorAction("clear");
+    else if (event.key === "%") calculatorAction("percent");
+  });
+  updateCalculatorDisplay();
+
   // JOURNAL & EXPENSES
   async function loadJournal() {
     if (!sb || !currentUser) {

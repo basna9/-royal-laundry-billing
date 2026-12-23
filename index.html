@@ -233,27 +233,63 @@
               <input type="date" id="paymentDate">
             </label>
           </div>
-          <div class="payment-selected">
-            <span id="selectedPaymentLabel">All Payments</span>
-            <strong id="selectedPaymentTotal">₹0.00</strong>
-            <small id="paymentPeriodLabel">Overall · All dates</small>
-          </div>
-          <div class="payment-summary-grid">
-            <article class="payment-summary-card">
-              <span>Paid</span>
-              <strong id="totalPaidAmount">₹0.00</strong>
-              <small id="totalPaidCount">0 bills</small>
-            </article>
-            <article class="payment-summary-card">
-              <span>Payment Pending</span>
-              <strong id="totalPendingAmount">₹0.00</strong>
-              <small id="totalPendingCount">0 bills</small>
-            </article>
-            <article class="payment-summary-card">
-              <span>All Payments</span>
-              <strong id="totalAllAmount">₹0.00</strong>
-              <small id="totalAllCount">0 bills</small>
-            </article>
+          <div class="payments-dashboard-grid">
+            <div class="payments-overview">
+              <div class="payment-selected">
+                <span id="selectedPaymentLabel">All Payments</span>
+                <strong id="selectedPaymentTotal">₹0.00</strong>
+                <small id="paymentPeriodLabel">Overall · All dates</small>
+              </div>
+              <div class="payment-summary-grid">
+                <article class="payment-summary-card">
+                  <span>Paid</span>
+                  <strong id="totalPaidAmount">₹0.00</strong>
+                  <small id="totalPaidCount">0 bills</small>
+                </article>
+                <article class="payment-summary-card">
+                  <span>Payment Pending</span>
+                  <strong id="totalPendingAmount">₹0.00</strong>
+                  <small id="totalPendingCount">0 bills</small>
+                </article>
+                <article class="payment-summary-card">
+                  <span>All Payments</span>
+                  <strong id="totalAllAmount">₹0.00</strong>
+                  <small id="totalAllCount">0 bills</small>
+                </article>
+              </div>
+            </div>
+            <aside class="calculator-card" aria-label="Calculator">
+              <div class="calculator-heading">
+                <div><span class="calculator-eyebrow">QUICK TOOL</span><h3>Calculator</h3></div>
+                <button type="button" class="calculator-clear" data-calc="clear">AC</button>
+              </div>
+              <div class="calculator-display" aria-live="polite">
+                <small id="calculatorExpression">Ready</small>
+                <output id="calculatorValue">0</output>
+              </div>
+              <div class="calculator-keys">
+                <button type="button" class="calc-key calc-function" data-calc="clear">C</button>
+                <button type="button" class="calc-key calc-function" data-calc="sign">±</button>
+                <button type="button" class="calc-key calc-function" data-calc="percent">%</button>
+                <button type="button" class="calc-key calc-operator" data-calc="operator" data-value="÷">÷</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="7">7</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="8">8</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="9">9</button>
+                <button type="button" class="calc-key calc-operator" data-calc="operator" data-value="×">×</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="4">4</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="5">5</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="6">6</button>
+                <button type="button" class="calc-key calc-operator" data-calc="operator" data-value="−">−</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="1">1</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="2">2</button>
+                <button type="button" class="calc-key" data-calc="digit" data-value="3">3</button>
+                <button type="button" class="calc-key calc-operator" data-calc="operator" data-value="+">+</button>
+                <button type="button" class="calc-key calc-zero" data-calc="digit" data-value="0">0</button>
+                <button type="button" class="calc-key" data-calc="decimal">.</button>
+                <button type="button" class="calc-key calc-equals" data-calc="equals">=</button>
+              </div>
+              <p class="calculator-hint">Use the keypad or your keyboard.</p>
+            </aside>
           </div>
           <p id="totalPaymentsMessage" class="message" role="status"></p>
         </section>
