@@ -317,6 +317,16 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
           <div class="actions">
             <button type="button" data-open="${safe(b.id)}">Open</button>
             <button type="button" class="secondary" data-print="${safe(b.id)}">Print</button>
+            <button type="button" class="secondary" data-notify="${safe(b.id)}">Notify: Order Ready</button>
+          </div>
+          <div class="ready-notice hidden" data-ready-panel="${safe(b.id)}">
+            <p><strong>Order-ready message</strong></p>
+            <p class="muted" data-ready-message="${safe(b.id)}"></p>
+            <div class="actions">
+              <button type="button" data-ready-sms="${safe(b.id)}">Send by SMS</button>
+              <button type="button" class="whatsapp-button" data-ready-whatsapp="${safe(b.id)}">Send by WhatsApp</button>
+              <button type="button" class="secondary" data-ready-close="${safe(b.id)}">Cancel</button>
+            </div>
           </div>
         </article>
       `).join("")
@@ -334,6 +344,69 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       openBill(bill.id);
       updatePreview();
       setTimeout(() => window.print(), 500);
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-notify]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.notify));
+      if (!bill) return;
+      const panel = $("savedBills").querySelector(`[data-ready-panel="${CSS.escape(String(bill.id))}"]`);
+      const preview = $("savedBills").querySelector(`[data-ready-message="${CSS.escape(String(bill.id))}"]`);
+      if (!panel || !preview) return;
+      const customer = String(bill.customer_name || "Customer").trim();
+      const messageText =
+        "Hello " + customer + "! Your laundry order (Bill No: " +
+        (bill.bill_number || "—") +
+        ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!";
+      preview.textContent = messageText;
+      panel.classList.remove("hidden");
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-ready-sms]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readySms));
+      if (!bill || !bill.customer_phone) {
+        alert("This bill does not have a customer phone number.");
+        return;
+      }
+      const phone = String(bill.customer_phone).trim();
+      const text = encodeURIComponent(
+        "Hello " + (bill.customer_name || "Customer") +
+        "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
+        ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!"
+      );
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      window.location.href = isIOS
+        ? "sms:" + phone + "&body=" + text
+        : "sms:" + phone + "?body=" + text;
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-ready-whatsapp]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readyWhatsapp));
+      if (!bill || !bill.customer_phone) {
+        alert("This bill does not have a customer phone number.");
+        return;
+      }
+      let phone = String(bill.customer_phone).replace(/\D/g, "");
+      if (phone.startsWith("0") && phone.length === 11) phone = "91" + phone.slice(1);
+      else if (phone.length === 10) phone = "91" + phone;
+      const text =
+        "Hello " + (bill.customer_name || "Customer") +
+        "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
+        ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!";
+      window.location.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-ready-close]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const panel = $("savedBills").querySelector(`[data-ready-panel="${CSS.escape(String(btn.dataset.readyClose))}"]`);
+      panel?.classList.add("hidden");
     });
   });
 }
