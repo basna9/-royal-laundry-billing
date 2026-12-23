@@ -567,10 +567,15 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
 
   // CLOTHES COLLECTION — independent of payment status
   function renderCollectionBills() {
-    const rows = collectionBillsCache.filter(b =>
-      collectionFilter === "pending" ? !b.clothes_collected :
-      collectionFilter === "collected" ? !!b.clothes_collected : true
-    );
+    const searchQuery = ($("collectionSearch").value || "").trim().toLowerCase();
+    const rows = collectionBillsCache.filter(b => {
+      const statusMatches = collectionFilter === "pending" ? !b.clothes_collected :
+        collectionFilter === "collected" ? !!b.clothes_collected : true;
+      const searchMatches = !searchQuery || [
+        b.bill_number, b.customer_name, b.customer_phone
+      ].some(value => String(value || "").toLowerCase().includes(searchQuery));
+      return statusMatches && searchMatches;
+    });
 
     const pendingCount = collectionBillsCache.filter(b => !b.clothes_collected).length;
     const collectedCount = collectionBillsCache.length - pendingCount;
@@ -595,7 +600,9 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
           <span>${b.clothes_collected ? "Collected" : "Mark as collected"}</span>
         </label>
       </article>
-    `).join("") : '<p class="muted">No bills in this collection section.</p>';
+    `).join("") : (searchQuery
+      ? '<p class="muted">No matching bills found.</p>'
+      : '<p class="muted">No bills in this collection section.</p>');
 
     $("collectionBills").querySelectorAll("[data-collection-toggle]").forEach(input => {
       input.addEventListener("change", () => updateClothesCollection(input.dataset.collectionToggle, input.checked, input));
@@ -649,6 +656,8 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     renderCollectionBills();
     message("collectionMessage", collected ? "Marked as collected ✓" : "Marked as awaiting collection.");
   }
+
+  $("collectionSearch").addEventListener("input", renderCollectionBills);
 
   document.querySelectorAll("[data-collection-filter]").forEach(button => {
     button.addEventListener("click", () => {
