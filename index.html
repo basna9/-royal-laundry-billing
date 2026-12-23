@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=8">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=9">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <header class="topbar">
@@ -41,6 +41,7 @@
         <button class="tab" data-page="saved">▤ Saved Bills</button>
         <button class="tab" data-page="settings">⚙ Settings</button>
         <button class="tab" data-page="journal">📒 Journal & Ledger</button>
+        <button class="tab" data-page="totalPayments">₹ Total Payments</button>
       </nav>
 
       <section id="newPage" class="page">
@@ -200,6 +201,61 @@
               <tbody id="ledgerBody"></tbody>
             </table>
           </div>
+        </section>
+      </section>
+      <section id="totalPaymentsPage" class="page hidden">
+        <section class="panel">
+          <h2>₹ Total Payments</h2>
+          <p class="muted">View the value of all laundry bills, including payments received and amounts still pending.</p>
+          <div class="fields two payment-filters">
+            <label>Payment type
+              <select id="paymentTypeFilter">
+                <option value="ALL" selected>All Payments</option>
+                <option value="PAID">Paid</option>
+                <option value="PENDING">Payment Pending</option>
+              </select>
+            </label>
+            <label>Date filter
+              <select id="paymentPeriodFilter">
+                <option value="overall" selected>Overall</option>
+                <option value="year">Yearly</option>
+                <option value="month">Monthly</option>
+                <option value="date">Specific date</option>
+              </select>
+            </label>
+            <label id="paymentYearWrap" class="hidden">Select year
+              <input type="number" id="paymentYear" min="2000" max="2100" step="1">
+            </label>
+            <label id="paymentMonthWrap" class="hidden">Select month
+              <input type="month" id="paymentMonth">
+            </label>
+            <label id="paymentDateWrap" class="hidden">Select date
+              <input type="date" id="paymentDate">
+            </label>
+          </div>
+          <div class="payment-selected">
+            <span id="selectedPaymentLabel">All Payments</span>
+            <strong id="selectedPaymentTotal">₹0.00</strong>
+            <small id="paymentPeriodLabel">Overall · All dates</small>
+          </div>
+          <div class="payment-summary-grid">
+            <article class="payment-summary-card">
+              <span>Paid</span>
+              <strong id="totalPaidAmount">₹0.00</strong>
+              <small id="totalPaidCount">0 bills</small>
+            </article>
+            <article class="payment-summary-card">
+              <span>Payment Pending</span>
+              <strong id="totalPendingAmount">₹0.00</strong>
+              <small id="totalPendingCount">0 bills</small>
+            </article>
+            <article class="payment-summary-card">
+              <span>All Payments</span>
+              <strong id="totalAllAmount">₹0.00</strong>
+              <small id="totalAllCount">0 bills</small>
+            </article>
+          </div>
+          <p id="totalPaymentsMessage" class="message" role="status"></p>
         </section>
       </section>
     </section>
