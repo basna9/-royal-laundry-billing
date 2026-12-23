@@ -12,9 +12,18 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=14">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=15">  <title>Royal Laundry Billing</title>
 </head>
 <body>
+  <div id="openingSplash" class="opening-splash" role="status" aria-label="Royal Laundry Billing opening">
+    <div class="opening-splash-content">
+      <img src="./royal_laundry_logo_transparent.png" alt="Royal Laundry logo" class="opening-splash-logo">
+      <h1 class="opening-splash-name">ROYAL LAUNDRY</h1>
+      <p class="opening-splash-subtitle">BILLING &amp; DRY CLEANERS</p>
+      <p class="opening-splash-tagline">Long life your dearest clothes</p>
+      <div class="opening-splash-loader" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
   <header class="topbar">
 <img src="royal_laundry_logo_transparent.png" alt="Royal Laundry Logo" class="brand-logo">
     <div><strong>Royal Laundry</strong><small>& Dry Cleaners</small></div>
@@ -342,5 +351,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="app.js?v=4"></script>
+  <script>
+    // Show the branded opening screen for six seconds on each fresh app launch.
+    window.setTimeout(() => {
+      const splash = document.getElementById("openingSplash");
+      if (splash) splash.remove();
+    }, 6000);
+  </script>
 </body>
 </html>
