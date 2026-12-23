@@ -4,7 +4,7 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending";
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending", collectionSort = "ascending";
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -575,7 +575,10 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
         b.bill_number, b.customer_name, b.customer_phone
       ].some(value => String(value || "").toLowerCase().includes(searchQuery));
       return statusMatches && searchMatches;
-    }).sort((a, b) => Number(a.bill_number || 0) - Number(b.bill_number || 0));
+    }).sort((a, b) => {
+      const difference = Number(a.bill_number || 0) - Number(b.bill_number || 0);
+      return collectionSort === "descending" ? -difference : difference;
+    });
 
     const pendingCount = collectionBillsCache.filter(b => !b.clothes_collected).length;
     const collectedCount = collectionBillsCache.length - pendingCount;
@@ -667,6 +670,10 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   }
 
   $("collectionSearch").addEventListener("input", renderCollectionBills);
+  $("collectionSort").addEventListener("change", () => {
+    collectionSort = $("collectionSort").value === "descending" ? "descending" : "ascending";
+    renderCollectionBills();
+  });
 
   document.querySelectorAll("[data-collection-filter]").forEach(button => {
     button.addEventListener("click", () => {
