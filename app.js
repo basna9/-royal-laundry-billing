@@ -471,13 +471,13 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
 
     const [dayBills, dayExpenses, monthBills, monthExpenses] =
       await Promise.all([
-        sb.from("bills").select("total,bill_date")
-          .eq("owner_id", currentUser.id).eq("bill_date", day),
+        sb.from("bills").select("total,paid_at")
+          .eq("owner_id", currentUser.id).eq("payment_status", "PAID").eq("paid_at", day),
         sb.from("expenses").select("amount,expense_date")
           .eq("owner_id", currentUser.id).eq("expense_date", day),
-        sb.from("bills").select("total,bill_date")
-          .eq("owner_id", currentUser.id)
-          .gte("bill_date", monthStart).lte("bill_date", monthEnd),
+        sb.from("bills").select("total,paid_at")
+          .eq("owner_id", currentUser.id).eq("payment_status", "PAID")
+          .gte("paid_at", monthStart).lte("paid_at", monthEnd),
         sb.from("expenses").select("amount,expense_date,category,description,payment_method")
           .eq("owner_id", currentUser.id)
           .gte("expense_date", monthStart).lte("expense_date", monthEnd)
@@ -508,7 +508,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
 
     const rows = [
       ...(monthBills.data || []).map(b => ({
-        date: b.bill_date, type: "Bill income",
+        date: b.paid_at, type: "Bill income",
         description: "Laundry bill", amount: Number(b.total || 0)
       })),
       ...(monthExpenses.data || []).map(e => ({
