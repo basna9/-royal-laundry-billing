@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=12">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=13">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <header class="topbar">
@@ -42,6 +42,7 @@
         <button class="tab" data-page="settings">⚙ Settings</button>
         <button class="tab" data-page="journal">📒 Journal & Ledger</button>
         <button class="tab" data-page="totalPayments">₹ Total Payments</button>
+        <button class="tab" data-page="clothesCollection">✓ Clothes Collection</button>
       </nav>
 
       <section id="newPage" class="page">
@@ -310,6 +311,21 @@
             </aside>
           </div>
           <p id="totalPaymentsMessage" class="message" role="status"></p>
+        </section>
+      </section>
+      <section id="clothesCollectionPage" class="page hidden">
+        <section class="panel">
+          <div class="section-head">
+            <div><h2>✓ Clothes Collection</h2><p class="muted">Tick the box when a customer has collected their clothes.</p></div>
+          </div>
+          <div class="collection-summary" id="collectionSummary">Loading collection records…</div>
+          <nav class="collection-filter-tabs" aria-label="Collection status">
+            <button type="button" class="collection-filter active" data-collection-filter="pending">Awaiting Collection</button>
+            <button type="button" class="collection-filter" data-collection-filter="collected">Collected</button>
+            <button type="button" class="collection-filter" data-collection-filter="all">All Bills</button>
+          </nav>
+          <div id="collectionBills" class="saved-list"><p class="muted">Loading bills…</p></div>
+          <p id="collectionMessage" class="message" role="status"></p>
         </section>
       </section>
     </section>

@@ -337,3 +337,65 @@ hr{border-top-color:#e5ebf1}
   .journal-tabs{display:grid;grid-template-columns:1fr;gap:6px}
   .journal-tab{width:100%;text-align:center}
 }
+
+
+/* Clothes Collection tracker */
+.collection-summary{
+  margin:14px 0;
+  padding:13px 15px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#f5f8fb;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:700;
+}
+.collection-filter-tabs{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px 0 16px;
+  padding:5px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#f1f5f8;
+}
+.collection-filter{
+  flex:1 1 auto;
+  background:transparent;
+  color:#506577;
+  box-shadow:none;
+  white-space:nowrap;
+}
+.collection-filter:hover:not(.active){background:#e3ebf2;box-shadow:none;transform:none}
+.collection-filter.active{background:var(--blue);color:#fff}
+.collection-card{align-items:center}
+.collection-details{min-width:0;flex:1}
+.collection-check{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:0;
+  padding:10px 12px;
+  border:1px solid #d8e3ec;
+  border-radius:11px;
+  background:#f8fafc;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:750;
+  white-space:nowrap;
+}
+.collection-check input{
+  display:inline-block;
+  width:20px;
+  height:20px;
+  margin:0;
+  padding:0;
+  accent-color:var(--green);
+}
+@media(max-width:600px){
+  .collection-filter-tabs{display:grid;grid-template-columns:1fr}
+  .collection-filter{width:100%}
+  .collection-card{align-items:flex-start}
+  .collection-check{width:100%;justify-content:flex-start}
+}
