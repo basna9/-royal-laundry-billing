@@ -149,3 +149,9 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 .share-choices .button-row{margin-top:12px}
 .whatsapp-button{background:#16834b}
 button:disabled{opacity:.65;cursor:wait}
+
+
+.ready-notice{flex-basis:100%;width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#f7faff}
+.ready-notice p{overflow-wrap:anywhere}
+.ready-notice .actions{margin-top:10px}
+@media(max-width:600px){.ready-notice .actions{width:100%}.ready-notice .actions button{flex:1}}
