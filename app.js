@@ -575,7 +575,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
         b.bill_number, b.customer_name, b.customer_phone
       ].some(value => String(value || "").toLowerCase().includes(searchQuery));
       return statusMatches && searchMatches;
-    });
+    }).sort((a, b) => Number(a.bill_number || 0) - Number(b.bill_number || 0));
 
     const pendingCount = collectionBillsCache.filter(b => !b.clothes_collected).length;
     const collectedCount = collectionBillsCache.length - pendingCount;
