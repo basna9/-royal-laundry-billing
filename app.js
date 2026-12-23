@@ -619,7 +619,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     const pageSize = 1000;
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await sb.from("bills")
-        .select("id,bill_number,customer_name,customer_phone,bill_date,delivery_date,total,payment_status,clothes_collected")
+        .select("id,bill_number,customer_name,customer_phone,bill_date,delivery_date,total,payment_status,clothes_collected,collection_auto_paid")
         .eq("owner_id", currentUser.id)
         .order("bill_date", { ascending: false })
         .range(offset, offset + pageSize - 1);
@@ -639,17 +639,15 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     const bill = collectionBillsCache.find(b => String(b.id) === String(id));
     if (!bill) return;
     input.disabled = true;
-    const autoMarkPaid = collected && bill.payment_status !== "PAID";
     message("collectionMessage", collected
-      ? (autoMarkPaid ? "Marking clothes collected and payment received…" : "Saving collection status…")
+      ? "Marking clothes as collected…"
       : "Updating collection status…");
-    const updates = { clothes_collected: collected };
-    if (autoMarkPaid) updates.payment_status = "PAID";
+    // The database trigger changes payment_status and paid_at atomically.
     const { data, error } = await sb.from("bills")
-      .update(updates)
+      .update({ clothes_collected: collected })
       .eq("id", id)
       .eq("owner_id", currentUser.id)
-      .select("id,clothes_collected,payment_status,paid_at")
+      .select("id,clothes_collected,payment_status,paid_at,collection_auto_paid")
       .single();
     if (error || !data) {
       input.checked = !!bill.clothes_collected;
@@ -657,13 +655,15 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       message("collectionMessage", "Could not update collection status: " + (error?.message || "Bill not found."), true);
       return;
     }
+    const paymentChanged = data.payment_status !== bill.payment_status;
     bill.clothes_collected = !!data.clothes_collected;
     bill.payment_status = data.payment_status;
     bill.paid_at = data.paid_at;
+    bill.collection_auto_paid = !!data.collection_auto_paid;
     renderCollectionBills();
     message("collectionMessage", collected
-      ? (autoMarkPaid ? "Marked as collected ✓ Payment status changed to PAID." : "Marked as collected ✓")
-      : "Marked as awaiting collection. Payment status was not changed.");
+      ? (paymentChanged ? "Marked as collected ✓ Payment status changed to PAID." : "Marked as collected ✓")
+      : (paymentChanged ? "Marked as awaiting collection ✓ Payment status returned to PAYMENT PENDING." : "Marked as awaiting collection ✓ Payment status unchanged."));
   }
 
   $("collectionSearch").addEventListener("input", renderCollectionBills);
