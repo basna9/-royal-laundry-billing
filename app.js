@@ -4,7 +4,7 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null;
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending";
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -40,11 +40,13 @@ function setPage(name) {
     saved: "Saved bills",
     settings: "Settings",
     journal: "Journal & Ledger",
-    totalPayments: "Total Payments"
+    totalPayments: "Total Payments",
+    clothesCollection: "Clothes Collection"
   })[name];
 
   if (name === "saved") renderSaved();
   if (name === "totalPayments") loadTotalPayments();
+  if (name === "clothesCollection") loadCollectionBills();
 
   if (name === "journal") {
     loadJournal();
@@ -563,6 +565,98 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   $("paymentDate").value = isoToday();
   updatePaymentFilterVisibility();
 
+  // CLOTHES COLLECTION — independent of payment status
+  function renderCollectionBills() {
+    const rows = collectionBillsCache.filter(b =>
+      collectionFilter === "pending" ? !b.clothes_collected :
+      collectionFilter === "collected" ? !!b.clothes_collected : true
+    );
+
+    const pendingCount = collectionBillsCache.filter(b => !b.clothes_collected).length;
+    const collectedCount = collectionBillsCache.length - pendingCount;
+    $("collectionSummary").textContent =
+      pendingCount + " awaiting collection · " + collectedCount + " collected · " +
+      collectionBillsCache.length + " total bills";
+
+    document.querySelectorAll("[data-collection-filter]").forEach(button =>
+      button.classList.toggle("active", button.dataset.collectionFilter === collectionFilter)
+    );
+
+    $("collectionBills").innerHTML = rows.length ? rows.map(b => `
+      <article class="bill-card collection-card">
+        <div class="collection-details">
+          <strong>Bill #${safe(b.bill_number || "—")} · ${safe(b.customer_name || "Customer")}</strong>
+          <p class="muted">${safe(b.bill_date || "—")} · ${safe(b.customer_phone || "No phone")}</p>
+          <p class="muted">Delivery: ${safe(b.delivery_date || "Not specified")} · ${money(b.total)}</p>
+          <p><span class="payment-status ${b.payment_status === "PAID" ? "paid" : "pending"}">${safe(b.payment_status === "PAID" ? "PAID" : "PAYMENT PENDING")}</span></p>
+        </div>
+        <label class="collection-check">
+          <input type="checkbox" data-collection-toggle="${safe(b.id)}" ${b.clothes_collected ? "checked" : ""}>
+          <span>${b.clothes_collected ? "Collected" : "Mark as collected"}</span>
+        </label>
+      </article>
+    `).join("") : '<p class="muted">No bills in this collection section.</p>';
+
+    $("collectionBills").querySelectorAll("[data-collection-toggle]").forEach(input => {
+      input.addEventListener("change", () => updateClothesCollection(input.dataset.collectionToggle, input.checked, input));
+    });
+  }
+
+  async function loadCollectionBills() {
+    if (!sb || !currentUser) {
+      message("collectionMessage", "Please sign in to view clothes collection.", true);
+      return;
+    }
+    message("collectionMessage", "Loading collection records…");
+    const allBills = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb.from("bills")
+        .select("id,bill_number,customer_name,customer_phone,bill_date,delivery_date,total,payment_status,clothes_collected")
+        .eq("owner_id", currentUser.id)
+        .order("bill_date", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        message("collectionMessage", "Could not load collection records: " + error.message, true);
+        return;
+      }
+      allBills.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    collectionBillsCache = allBills;
+    renderCollectionBills();
+    message("collectionMessage", allBills.length + (allBills.length === 1 ? " bill loaded." : " bills loaded."));
+  }
+
+  async function updateClothesCollection(id, collected, input) {
+    const bill = collectionBillsCache.find(b => String(b.id) === String(id));
+    if (!bill) return;
+    input.disabled = true;
+    message("collectionMessage", collected ? "Saving collection status…" : "Updating collection status…");
+    const { data, error } = await sb.from("bills")
+      .update({ clothes_collected: collected })
+      .eq("id", id)
+      .eq("owner_id", currentUser.id)
+      .select("id,clothes_collected")
+      .single();
+    if (error || !data) {
+      input.checked = !!bill.clothes_collected;
+      input.disabled = false;
+      message("collectionMessage", "Could not update collection status: " + (error?.message || "Bill not found."), true);
+      return;
+    }
+    bill.clothes_collected = !!data.clothes_collected;
+    renderCollectionBills();
+    message("collectionMessage", collected ? "Marked as collected ✓" : "Marked as awaiting collection.");
+  }
+
+  document.querySelectorAll("[data-collection-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      collectionFilter = button.dataset.collectionFilter;
+      renderCollectionBills();
+    });
+  });
+
   // QUICK CALCULATOR — independent of saved bill and payment data
   let calcDisplay = "0";
   let calcStored = null;
@@ -791,10 +885,12 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     if (document.hidden) return;
     if (isJournalSectionOpen()) loadJournal();
     if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
+    if ($("clothesCollectionPage") && !$("clothesCollectionPage").classList.contains("hidden")) loadCollectionBills();
   });
   window.addEventListener("focus", () => {
     if (isJournalSectionOpen()) loadJournal();
     if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
+    if ($("clothesCollectionPage") && !$("clothesCollectionPage").classList.contains("hidden")) loadCollectionBills();
   });
   $("expenseDate").value = isoToday();
   $("journalDate").value = isoToday();
