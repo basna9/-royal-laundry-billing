@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=13">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=14">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <header class="topbar">
@@ -318,6 +318,8 @@
           <div class="section-head">
             <div><h2>✓ Clothes Collection</h2><p class="muted">Tick the box when a customer has collected their clothes.</p></div>
           </div>
+          <label class="collection-search-label" for="collectionSearch">Search bills</label>
+          <input id="collectionSearch" class="collection-search" type="search" placeholder="Enter bill number or customer name" autocomplete="off" aria-label="Search clothes collection bills">
           <div class="collection-summary" id="collectionSummary">Loading collection records…</div>
           <nav class="collection-filter-tabs" aria-label="Collection status">
             <button type="button" class="collection-filter active" data-collection-filter="pending">Awaiting Collection</button>
