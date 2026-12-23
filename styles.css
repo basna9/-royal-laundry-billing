@@ -399,3 +399,8 @@ hr{border-top-color:#e5ebf1}
   .collection-card{align-items:flex-start}
   .collection-check{width:100%;justify-content:flex-start}
 }
+
+
+/* Clothes Collection bill search */
+.collection-search-label{display:block;margin:12px 0 5px;font-size:13px;font-weight:700;color:var(--ink)}
+.collection-search{margin:0 0 14px;background:#fff}
