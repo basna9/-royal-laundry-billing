@@ -639,12 +639,17 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     const bill = collectionBillsCache.find(b => String(b.id) === String(id));
     if (!bill) return;
     input.disabled = true;
-    message("collectionMessage", collected ? "Saving collection status…" : "Updating collection status…");
+    const autoMarkPaid = collected && bill.payment_status !== "PAID";
+    message("collectionMessage", collected
+      ? (autoMarkPaid ? "Marking clothes collected and payment received…" : "Saving collection status…")
+      : "Updating collection status…");
+    const updates = { clothes_collected: collected };
+    if (autoMarkPaid) updates.payment_status = "PAID";
     const { data, error } = await sb.from("bills")
-      .update({ clothes_collected: collected })
+      .update(updates)
       .eq("id", id)
       .eq("owner_id", currentUser.id)
-      .select("id,clothes_collected")
+      .select("id,clothes_collected,payment_status,paid_at")
       .single();
     if (error || !data) {
       input.checked = !!bill.clothes_collected;
@@ -653,8 +658,12 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       return;
     }
     bill.clothes_collected = !!data.clothes_collected;
+    bill.payment_status = data.payment_status;
+    bill.paid_at = data.paid_at;
     renderCollectionBills();
-    message("collectionMessage", collected ? "Marked as collected ✓" : "Marked as awaiting collection.");
+    message("collectionMessage", collected
+      ? (autoMarkPaid ? "Marked as collected ✓ Payment status changed to PAID." : "Marked as collected ✓")
+      : "Marked as awaiting collection. Payment status was not changed.");
   }
 
   $("collectionSearch").addEventListener("input", renderCollectionBills);
