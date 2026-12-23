@@ -189,3 +189,121 @@ button:disabled{opacity:.65;cursor:wait}
 .calc-zero{grid-column:span 2}
 .calculator-hint{font-size:10px;text-align:center;color:var(--muted);margin:10px 0 0}
 @media(max-width:760px){.payments-dashboard-grid{grid-template-columns:1fr}.calculator-card{max-width:440px;width:100%;margin:0 auto}.calculator-keys{gap:9px}.calc-key{min-height:48px}}
+
+
+/* Professional visual refinement — presentation only */
+:root{
+  --blue:#174f86;
+  --blue2:#edf4fb;
+  --ink:#172b3a;
+  --muted:#687b8a;
+  --line:#e1e8ef;
+  --bg:#f5f7fa;
+  --white:#fff;
+  --green:#16805d;
+}
+body{background:var(--bg);color:var(--ink);line-height:1.5}
+.topbar{
+  background:rgba(255,255,255,.97);
+  border-bottom:1px solid #e7edf3;
+  box-shadow:0 3px 16px rgba(23,43,58,.045);
+  min-height:72px;
+}
+.brand-logo{width:50px;height:50px}
+.topbar strong{font-size:16px;letter-spacing:.1px}
+.topbar small{margin-top:1px}
+main{margin:28px auto}
+.auth-card,.panel{
+  border-color:#e4eaf0;
+  border-radius:18px;
+  box-shadow:0 8px 28px rgba(28,55,78,.055);
+}
+.panel{padding:24px}
+.auth-card{padding:28px}
+h1{letter-spacing:-.7px;font-weight:750}
+h2{letter-spacing:-.25px;font-weight:750}
+h3{font-weight:700}
+.muted,small{color:var(--muted)}
+.eyebrow{letter-spacing:1.65px}
+label{color:#354b5c;font-weight:650}
+input,textarea,select{
+  border-color:#d6e0e9;
+  border-radius:11px;
+  background:#fff;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+input:hover,textarea:hover,select:hover{border-color:#b8c9d8}
+input:focus,textarea:focus,select:focus{
+  outline:none;
+  border-color:#4c83b5;
+  box-shadow:0 0 0 3px rgba(23,79,134,.12);
+}
+button{
+  border-radius:11px;
+  box-shadow:0 2px 5px rgba(23,43,58,.07);
+  transition:background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+button:hover:not(:disabled){box-shadow:0 4px 12px rgba(23,43,58,.12);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0)}
+button.secondary,.quiet{background:#edf3f8;color:#244f73}
+button:focus-visible,.tab:focus-visible{
+  outline:3px solid rgba(23,79,134,.25);
+  outline-offset:2px;
+}
+.tabs{
+  gap:7px;
+  padding:5px;
+  border:1px solid #e4eaf0;
+  border-radius:14px;
+  background:#edf1f5;
+  scrollbar-width:thin;
+}
+.tab{
+  border-radius:10px;
+  background:transparent;
+  padding:11px 15px;
+  box-shadow:none;
+}
+.tab:hover:not(.active){background:#e2eaf1;box-shadow:none;transform:none}
+.tab.active{background:var(--blue);box-shadow:0 3px 9px rgba(23,79,134,.2)}
+.section-head{margin-bottom:16px}
+.section-head .muted{margin:4px 0 0;font-size:13px}
+.fields{column-gap:16px}
+.table-wrap{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+}
+table{font-size:13px}
+th{background:#f3f6f9;color:#526a7b;font-weight:750;letter-spacing:.25px}
+td,th{padding:11px 9px}
+.total-row{border-top-color:#e5ebf1}
+.total-row strong{letter-spacing:-.5px}
+.receipt{box-shadow:0 8px 28px rgba(28,55,78,.055)}
+.bill-card{
+  border-color:#e2e9ef;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(28,55,78,.035);
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.bill-card:hover{border-color:#c9d8e5;box-shadow:0 6px 18px rgba(28,55,78,.07)}
+.payment-summary-card{background:#fff;border-color:#e3eaf0}
+.payment-selected{background:linear-gradient(135deg,#edf4fb,#e7f0f8);border:1px solid #dce8f2}
+.calculator-card{box-shadow:0 5px 18px rgba(28,55,78,.045)}
+.message{line-height:1.5}
+hr{border-top-color:#e5ebf1}
+@media(max-width:600px){
+  main{margin:18px auto;padding:0 11px}
+  .topbar{padding:10px 13px;min-height:64px}
+  .brand-logo{width:44px;height:44px}
+  .panel{padding:17px;border-radius:15px}
+  .auth-card{padding:20px}
+  .tabs{margin-left:-1px;margin-right:-1px}
+  .tab{padding:10px 13px;font-size:13px}
+  .section-head{align-items:flex-start}
+  .total-row strong{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
