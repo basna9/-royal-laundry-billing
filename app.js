@@ -14,6 +14,11 @@
   function showAuth(){ $("authView").classList.remove("hidden"); $("appView").classList.add("hidden"); $("logoutBtn").classList.add("hidden"); }
   function showApp(user){ currentUser=user; $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden"); $("accountInfo").textContent="Signed in as "+(user.email||"account"); setPage("new"); loadBills(); }
   
+function isJournalSectionOpen() {
+  return ["dailyJournalPage", "recordExpensePage", "monthlyLedgerPage"]
+    .some(id => $(id) && !$(id).classList.contains("hidden"));
+}
+
 function setPage(name) {
   document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
   $(name + "Page").classList.remove("hidden");
@@ -26,22 +31,21 @@ function setPage(name) {
     new: "New bill",
     saved: "Saved bills",
     settings: "Settings",
-    journal: "Journal & Ledger",
+    dailyJournal: "Daily Journal",
+    recordExpense: "Record Expense",
+    monthlyLedger: "Monthly Ledger",
     totalPayments: "Total Payments"
   })[name];
 
   if (name === "saved") renderSaved();
   if (name === "totalPayments") loadTotalPayments();
 
-  // Refresh Journal & Ledger immediately when opened, then periodically
-  // while the page remains visible. Stop polling when navigating away.
-  if (name === "journal") {
+  // Keep the journal data fresh whichever of its three pages is open.
+  if (["dailyJournal", "recordExpense", "monthlyLedger"].includes(name)) {
     loadJournal();
     if (!journalRefreshTimer) {
       journalRefreshTimer = setInterval(() => {
-        if (!document.hidden && $("journalPage") && !$("journalPage").classList.contains("hidden")) {
-          loadJournal();
-        }
+        if (!document.hidden && isJournalSectionOpen()) loadJournal();
       }, 30000);
     }
   } else if (journalRefreshTimer) {
@@ -777,11 +781,11 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   // Refresh immediately when returning to the app or its tab.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
-    if ($("journalPage") && !$("journalPage").classList.contains("hidden")) loadJournal();
+    if (isJournalSectionOpen()) loadJournal();
     if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
   });
   window.addEventListener("focus", () => {
-    if ($("journalPage") && !$("journalPage").classList.contains("hidden")) loadJournal();
+    if (isJournalSectionOpen()) loadJournal();
     if ($("totalPaymentsPage") && !$("totalPaymentsPage").classList.contains("hidden")) loadTotalPayments();
   });
   $("expenseDate").value = isoToday();
