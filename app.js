@@ -4,7 +4,7 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null;
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null;
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -30,7 +30,22 @@ function setPage(name) {
   })[name];
 
   if (name === "saved") renderSaved();
-  if (name === "journal") loadJournal();
+
+  // Refresh Journal & Ledger immediately when opened, then periodically
+  // while the page remains visible. Stop polling when navigating away.
+  if (name === "journal") {
+    loadJournal();
+    if (!journalRefreshTimer) {
+      journalRefreshTimer = setInterval(() => {
+        if (!document.hidden && $("journalPage") && !$("journalPage").classList.contains("hidden")) {
+          loadJournal();
+        }
+      }, 30000);
+    }
+  } else if (journalRefreshTimer) {
+    clearInterval(journalRefreshTimer);
+    journalRefreshTimer = null;
+  }
 }
   
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
@@ -567,6 +582,15 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
 
   $("journalDate").addEventListener("change", loadJournal);
   $("ledgerMonth").addEventListener("change", loadJournal);
+  // Refresh immediately when returning to the app or its tab.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && $("journalPage") && !$("journalPage").classList.contains("hidden")) {
+      loadJournal();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if ($("journalPage") && !$("journalPage").classList.contains("hidden")) loadJournal();
+  });
   $("expenseDate").value = isoToday();
   $("journalDate").value = isoToday();
   $("ledgerMonth").value = isoToday().slice(0, 7);
