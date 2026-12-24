@@ -446,8 +446,16 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
 
     if (isAndroid) {
       const packageName = business ? "com.whatsapp.w4b" : "com.whatsapp";
+      const fallbackUrl = business
+        ? "https://play.google.com/store/apps/details?id=com.whatsapp.w4b"
+        : universalLink;
       appLink = "intent://send?phone=" + phone + "&text=" + encodedText +
-        "#Intent;package=" + packageName + ";scheme=whatsapp;end";
+        "#Intent;scheme=whatsapp;package=" + packageName +
+        ";S.browser_fallback_url=" + encodeURIComponent(fallbackUrl) + ";end";
+      // Android resolves the explicit package. If it is missing, Chrome opens
+      // the Play Store listing instead of silently routing to regular WhatsApp.
+      window.location.href = appLink;
+      return;
     } else if (isIOS) {
       // WhatsApp's documented iOS scheme is whatsapp://. The consumer app
       // also commonly registers whatsapp-consumer:// when both apps exist.
@@ -462,7 +470,6 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       return;
     }
 
-    // If the selected app is not installed, fall back to WhatsApp's universal link.
     let returnedToPage = true;
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") returnedToPage = false;
