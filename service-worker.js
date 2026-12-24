@@ -1,4 +1,4 @@
-const CACHE = "royal-laundry-shell-v32";
+const CACHE = "royal-laundry-shell-v33";
 
 const CORE = [
   "./",
