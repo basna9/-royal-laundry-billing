@@ -147,15 +147,19 @@ $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").a
   });
 
   async function shareBillAsImage() {
-    const button = $("shareImageBtn");
+    const buttons = [
+      "shareImageWhatsAppBtn",
+      "shareImageWhatsAppBusinessBtn",
+      "sendBillWhatsAppBtn",
+      "sendBillWhatsAppBusinessBtn"
+    ].map(id => $(id)).filter(Boolean);
     const receipt = $("receiptPreview");
     if (!window.html2canvas) {
       message("billMessage", "Image sharing could not load. Please check your internet connection and try again.", true);
       return;
     }
 
-    button.disabled = true;
-    button.textContent = "Preparing image…";
+    buttons.forEach(button => { button.disabled = true; });
     try {
       const canvas = await window.html2canvas(receipt, {
         scale: Math.min(3, Math.max(2, window.devicePixelRatio || 2)),
@@ -194,8 +198,7 @@ $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").a
         message("billMessage", "Could not share the bill image: " + (error?.message || "Please try again."), true);
       }
     } finally {
-      button.disabled = false;
-      button.textContent = "Share bill image";
+      buttons.forEach(button => { button.disabled = false; });
     }
   }
   $("linkInfoBtn").addEventListener("click",()=>message("linkInfo","Device linking is not enabled yet. Implement the secure Edge Function before sharing account access."));
@@ -435,8 +438,43 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       "Hello " + (bill.customer_name || "Customer") +
       "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
       ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!";
-    const scheme = business ? "whatsapp-business://send" : "whatsapp://send";
-    window.location.href = scheme + "?phone=" + phone + "&text=" + encodeURIComponent(text);
+    const encodedText = encodeURIComponent(text);
+    const universalLink = "https://wa.me/" + phone + "?text=" + encodedText;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    let appLink;
+
+    if (isAndroid) {
+      const packageName = business ? "com.whatsapp.w4b" : "com.whatsapp";
+      appLink = "intent://send?phone=" + phone + "&text=" + encodedText +
+        "#Intent;package=" + packageName + ";scheme=whatsapp;end";
+    } else if (isIOS) {
+      // WhatsApp's documented iOS scheme is whatsapp://. The consumer app
+      // also commonly registers whatsapp-consumer:// when both apps exist.
+      appLink = (business ? "whatsapp://" : "whatsapp-consumer://") +
+        "send?phone=" + phone + "&text=" + encodedText;
+    } else {
+      appLink = universalLink;
+    }
+
+    if (appLink === universalLink) {
+      window.location.href = universalLink;
+      return;
+    }
+
+    // If the selected app is not installed, fall back to WhatsApp's universal link.
+    let returnedToPage = true;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") returnedToPage = false;
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
+    window.location.href = appLink;
+    setTimeout(() => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (returnedToPage && document.visibilityState === "visible") {
+        window.location.href = universalLink;
+      }
+    }, 1400);
   }
 
   $("savedBills").querySelectorAll("[data-ready-whatsapp]").forEach(btn => {
