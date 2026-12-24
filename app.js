@@ -457,9 +457,10 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       window.location.href = appLink;
       return;
     } else if (isIOS) {
-      // WhatsApp's documented iOS scheme is whatsapp://. The consumer app
-      // also commonly registers whatsapp-consumer:// when both apps exist.
-      appLink = (business ? "whatsapp://" : "whatsapp-consumer://") +
+      // Use the Business-specific scheme so this action never deliberately
+      // falls through to the personal WhatsApp app. If it cannot open,
+      // send the user to the official App Store listing.
+      appLink = (business ? "whatsapp-business://" : "whatsapp-consumer://") +
         "send?phone=" + phone + "&text=" + encodedText;
     } else {
       appLink = universalLink;
@@ -470,6 +471,9 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       return;
     }
 
+    const fallbackUrl = isIOS && business
+      ? "https://apps.apple.com/app/whatsapp-business/id1386412985"
+      : universalLink;
     let returnedToPage = true;
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") returnedToPage = false;
@@ -479,7 +483,7 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     setTimeout(() => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (returnedToPage && document.visibilityState === "visible") {
-        window.location.href = universalLink;
+        window.location.href = fallbackUrl;
       }
     }, 1400);
   }
