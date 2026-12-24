@@ -128,7 +128,6 @@ $("previewNotesRow").style.display = notes ? "block" : "none";
 $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").addEventListener("click",()=>addItem());
   $("resetBillBtn").addEventListener("click",()=>resetForm());
   $("printBtn").addEventListener("click",()=>window.print());
-  $("shareImageBtn").addEventListener("click", shareBillAsImage);
   $("shareImageWhatsAppBtn").addEventListener("click", shareBillAsImage);
   $("shareImageWhatsAppBusinessBtn").addEventListener("click", shareBillAsImage);
   $("sendBillSmsBtn").addEventListener("click", () => {
