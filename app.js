@@ -128,11 +128,16 @@ $("previewNotesRow").style.display = notes ? "block" : "none";
 $("paymentStatus").addEventListener("change", updatePreview);  $("addItemBtn").addEventListener("click",()=>addItem());
   $("resetBillBtn").addEventListener("click",()=>resetForm());
   $("printBtn").addEventListener("click",()=>window.print());
-  $("shareImageBtn").addEventListener("click", shareBillAsImage);
+  $("shareImageWhatsAppBtn").addEventListener("click", shareBillAsImage);
+  $("shareImageWhatsAppBusinessBtn").addEventListener("click", shareBillAsImage);
   $("sendBillSmsBtn").addEventListener("click", () => {
     if (pendingSmsLink) window.location.href = pendingSmsLink;
   });
   $("sendBillWhatsAppBtn").addEventListener("click", async () => {
+    $("shareChoices").classList.add("hidden");
+    await shareBillAsImage();
+  });
+  $("sendBillWhatsAppBusinessBtn").addEventListener("click", async () => {
     $("shareChoices").classList.add("hidden");
     await shareBillAsImage();
   });
@@ -356,7 +361,8 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
             <p class="muted" data-ready-message="${safe(b.id)}"></p>
             <div class="actions">
               <button type="button" data-ready-sms="${safe(b.id)}">Send by SMS</button>
-              <button type="button" class="whatsapp-button" data-ready-whatsapp="${safe(b.id)}">Send by WhatsApp</button>
+              <button type="button" class="whatsapp-button" data-ready-whatsapp="${safe(b.id)}">WhatsApp</button>
+              <button type="button" class="whatsapp-button" data-ready-whatsapp-business="${safe(b.id)}">WhatsApp Business</button>
               <button type="button" class="secondary" data-ready-close="${safe(b.id)}">Cancel</button>
             </div>
           </div>
@@ -417,21 +423,33 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     });
   });
 
+  function openWhatsAppMessage(bill, business = false) {
+    if (!bill || !bill.customer_phone) {
+      alert("This bill does not have a customer phone number.");
+      return;
+    }
+    let phone = String(bill.customer_phone).replace(/\D/g, "");
+    if (phone.startsWith("0") && phone.length === 11) phone = "91" + phone.slice(1);
+    else if (phone.length === 10) phone = "91" + phone;
+    const text =
+      "Hello " + (bill.customer_name || "Customer") +
+      "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
+      ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!";
+    const scheme = business ? "whatsapp-business://send" : "whatsapp://send";
+    window.location.href = scheme + "?phone=" + phone + "&text=" + encodeURIComponent(text);
+  }
+
   $("savedBills").querySelectorAll("[data-ready-whatsapp]").forEach(btn => {
     btn.addEventListener("click", () => {
       const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readyWhatsapp));
-      if (!bill || !bill.customer_phone) {
-        alert("This bill does not have a customer phone number.");
-        return;
-      }
-      let phone = String(bill.customer_phone).replace(/\D/g, "");
-      if (phone.startsWith("0") && phone.length === 11) phone = "91" + phone.slice(1);
-      else if (phone.length === 10) phone = "91" + phone;
-      const text =
-        "Hello " + (bill.customer_name || "Customer") +
-        "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
-        ") is ready for collection. You can collect your clothes from Royal Laundry & Dry Cleaners at your convenience. Thank you for choosing us!";
-      window.location.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
+      openWhatsAppMessage(bill, false);
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-ready-whatsapp-business]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readyWhatsappBusiness));
+      openWhatsAppMessage(bill, true);
     });
   });
 

@@ -82,7 +82,8 @@
             <p class="muted">Choose a sharing method, or send it later.</p>
             <div class="button-row">
               <button type="button" id="sendBillSmsBtn">Send by SMS</button>
-              <button type="button" id="sendBillWhatsAppBtn" class="whatsapp-button">Send by WhatsApp</button>
+              <button type="button" id="sendBillWhatsAppBtn" class="whatsapp-button">WhatsApp</button>
+              <button type="button" id="sendBillWhatsAppBusinessBtn" class="whatsapp-button">WhatsApp Business</button>
               <button type="button" id="sendBillLaterBtn" class="secondary">Later</button>
             </div>
           </section>
@@ -106,7 +107,11 @@
   <strong>Notes:</strong> <span id="previewNotes"></span>
 </p>
 <p class="signature">Customer signature: __________________</p>
-          <div class="button-row no-print"><button id="shareImageBtn" type="button">Share bill image</button><button id="printBtn" type="button" class="secondary">Print / Save PDF</button></div>
+          <div class="button-row no-print">
+            <button id="shareImageWhatsAppBtn" type="button" class="whatsapp-button">Send picture · WhatsApp</button>
+            <button id="shareImageWhatsAppBusinessBtn" type="button" class="whatsapp-button">Send picture · WhatsApp Business</button>
+            <button id="printBtn" type="button" class="secondary">Print / Save PDF</button>
+          </div>
         </section>
       </section>
 
@@ -350,7 +355,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
   <script>
     // Show the branded opening screen for six seconds on each fresh app launch.
     window.setTimeout(() => {
