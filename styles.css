@@ -406,7 +406,7 @@ hr{border-top-color:#e5ebf1}
 .collection-search{margin:0 0 14px;background:#fff}
 
 
-/* Six-second Royal Laundry branded opening screen */
+/* Two-second Royal Laundry branded opening screen */
 .opening-splash{
   position:fixed;
   inset:0;
@@ -415,7 +415,7 @@ hr{border-top-color:#e5ebf1}
   place-items:center;
   padding:24px;
   background:linear-gradient(145deg,#ffffff 0%,#f1f6fb 100%);
-  animation:openingSplashFade 6s ease forwards;
+  animation:openingSplashFade 2s ease forwards;
 }
 .opening-splash-content{
   width:min(100%,360px);
@@ -431,7 +431,7 @@ hr{border-top-color:#e5ebf1}
   object-fit:contain;
   opacity:0;
   transform:scale(.82);
-  animation:openingLogoIn .9s cubic-bezier(.2,.75,.25,1) .15s forwards;
+  animation:openingLogoIn .4s cubic-bezier(.2,.75,.25,1) .05s forwards;
 }
 .opening-splash-name{
   margin:18px 0 0;
@@ -441,7 +441,7 @@ hr{border-top-color:#e5ebf1}
   letter-spacing:2.5px;
   opacity:0;
   transform:translateY(12px);
-  animation:openingTextIn .7s ease 1.05s forwards;
+  animation:openingTextIn .35s ease .35s forwards;
 }
 .opening-splash-subtitle{
   margin:5px 0 0;
@@ -450,7 +450,7 @@ hr{border-top-color:#e5ebf1}
   font-weight:750;
   letter-spacing:2.3px;
   opacity:0;
-  animation:openingTextIn .65s ease 1.55s forwards;
+  animation:openingTextIn .3s ease .55s forwards;
 }
 .opening-splash-tagline{
   margin:25px 0 0;
@@ -460,7 +460,7 @@ hr{border-top-color:#e5ebf1}
   letter-spacing:.15px;
   opacity:0;
   transform:translateY(8px);
-  animation:openingTextIn .7s ease 2.05s forwards;
+  animation:openingTextIn .35s ease .75s forwards;
 }
 .opening-splash-loader{
   width:118px;
@@ -470,7 +470,7 @@ hr{border-top-color:#e5ebf1}
   border-radius:99px;
   background:#dce6ef;
   opacity:0;
-  animation:openingTextIn .4s ease 2.35s forwards;
+  animation:openingTextIn .25s ease .95s forwards;
 }
 .opening-splash-loader span{
   display:block;
@@ -480,12 +480,12 @@ hr{border-top-color:#e5ebf1}
   background:#16805d;
   transform:scaleX(0);
   transform-origin:left center;
-  animation:openingProgress 3.1s linear 2.55s forwards;
+  animation:openingProgress .75s linear 1.15s forwards;
 }
 @keyframes openingLogoIn{to{opacity:1;transform:scale(1)}}
 @keyframes openingTextIn{to{opacity:1;transform:translateY(0)}}
 @keyframes openingProgress{to{transform:scaleX(1)}}
-@keyframes openingSplashFade{0%,91%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes openingSplashFade{0%,82%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){
   .opening-splash-logo,.opening-splash-name,.opening-splash-subtitle,.opening-splash-tagline,.opening-splash-loader,.opening-splash-loader span,.opening-splash{
     animation:none!important;opacity:1!important;transform:none!important;
