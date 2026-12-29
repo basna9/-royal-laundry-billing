@@ -352,6 +352,7 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
             <strong>Bill #${safe(b.bill_number || "—")} · ${safe(b.customer_name)}</strong>
             <p class="muted">${safe(b.bill_date)} · ${safe(b.customer_phone || "No phone")}</p>
             <p><span class="payment-status ${b.payment_status === "PAID" ? "paid" : "pending"}">${safe(b.payment_status === "PAID" ? "PAID" : "PAYMENT PENDING")}</span></p>
+            ${b.notified_at ? '<p><span class="payment-status paid">NOTIFIED</span></p>' : ""}
             <strong>${money(b.total)}</strong>
           </div>
           <div class="actions">
@@ -407,12 +408,13 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
   });
 
   $("savedBills").querySelectorAll("[data-ready-sms]").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readySms));
       if (!bill || !bill.customer_phone) {
         alert("This bill does not have a customer phone number.");
         return;
       }
+      await markBillNotified(bill);
       const phone = String(bill.customer_phone).trim();
       const text = encodeURIComponent(
         "Hello " + (bill.customer_name || "Customer") +
@@ -426,12 +428,27 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     });
   });
 
-  function openWhatsAppMessage(bill, business = false) {
+  async function markBillNotified(bill) {
+    if (!bill || bill.notified_at || !sb || !currentUser) return;
+    const notifiedAt = new Date().toISOString();
+    const { error } = await sb.from("bills")
+      .update({ notified_at: notifiedAt })
+      .eq("id", bill.id)
+      .eq("owner_id", currentUser.id);
+    if (error) {
+      message("billMessage", "Could not save the notification status: " + error.message, true);
+      throw error;
+    }
+    bill.notified_at = notifiedAt;
+    renderSaved();
+  }
+
+  async function openWhatsAppMessage(bill, business = false) {
     if (!bill || !bill.customer_phone) {
       alert("This bill does not have a customer phone number.");
       return;
     }
-    let phone = String(bill.customer_phone).replace(/\D/g, "");
+    await markBillNotified(bill);\n    let phone = String(bill.customer_phone).replace(/\D/g, "");
     if (phone.startsWith("0") && phone.length === 11) phone = "91" + phone.slice(1);
     else if (phone.length === 10) phone = "91" + phone;
     const text =
@@ -491,14 +508,14 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
   $("savedBills").querySelectorAll("[data-ready-whatsapp]").forEach(btn => {
     btn.addEventListener("click", () => {
       const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readyWhatsapp));
-      openWhatsAppMessage(bill, false);
+      openWhatsAppMessage(bill, false).catch(error => console.error("Could not mark bill notified:", error));
     });
   });
 
   $("savedBills").querySelectorAll("[data-ready-whatsapp-business]").forEach(btn => {
     btn.addEventListener("click", () => {
       const bill = billsCache.find(b => String(b.id) === String(btn.dataset.readyWhatsappBusiness));
-      openWhatsAppMessage(bill, true);
+      openWhatsAppMessage(bill, true).catch(error => console.error("Could not mark bill notified:", error));
     });
   });
 
