@@ -414,7 +414,8 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
         alert("This bill does not have a customer phone number.");
         return;
       }
-      await markBillNotified(bill);\n      const phone = String(bill.customer_phone).trim();
+      await markBillNotified(bill);
+      const phone = String(bill.customer_phone).trim();
       const text = encodeURIComponent(
         "Hello " + (bill.customer_name || "Customer") +
         "! Your laundry order (Bill No: " + (bill.bill_number || "—") +
