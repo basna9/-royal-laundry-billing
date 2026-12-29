@@ -380,13 +380,16 @@ async function uploadBillPhotos(billId, input) {
   if (!files.length || !currentUser || !sb) return;
   let uploaded = 0;
   for (const file of files) {
-    if (!file.type.startsWith("image/")) { if (status) status.textContent = "Only image files are allowed."; continue; }
+    const extByType = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif" };
+    const extByName = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif", gif: "image/gif" };
+    const extensionFromName = (file.name.split(".").pop() || "").toLowerCase();
+    const extension = extByType[file.type] || (extByName[extensionFromName] ? extensionFromName : "");
+    const contentType = file.type.startsWith("image/") ? file.type : extByName[extension];
+    if (!contentType || !extension) { if (status) status.textContent = "Please choose a JPG, PNG, WebP, HEIC, HEIF or GIF image."; continue; }
     if (file.size > 10 * 1024 * 1024) { if (status) status.textContent = file.name + " is over the 10 MB limit."; continue; }
     if (status) status.textContent = "Uploading " + file.name + "…";
-    const extByType = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif" };
-    const extension = extByType[file.type] || (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = currentUser.id + "/" + billId + "/" + crypto.randomUUID() + "." + extension;
-    const { error } = await sb.storage.from("private-bill-photos").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false, cacheControl: "3600" });
+    const { error } = await sb.storage.from("private-bill-photos").upload(path, file, { contentType, upsert: false, cacheControl: "3600" });
     if (error) { if (status) status.textContent = "Upload failed: " + error.message; }
     else uploaded++;
   }
@@ -420,10 +423,11 @@ async function uploadBillPhotos(billId, input) {
             <button type="button" class="secondary" data-notify="${safe(b.id)}">Notify: Order Ready</button>
             ${b.notified_at ? "" : `<button type="button" class="secondary" data-manual-notified="${safe(b.id)}">Mark as Notified</button>`}
           </div>
-          <div class="actions">
-            <button type="button" class="secondary" data-photo-add="${safe(b.id)}">Add photos</button>
+          <div class="actions bill-photo-actions">
+            <label class="secondary photo-picker-label">Add photos
+              <input type="file" accept="image/*,.heic,.heif" multiple data-photo-input="${safe(b.id)}">
+            </label>
             <button type="button" class="secondary" data-photo-view="${safe(b.id)}">View photos</button>
-            <input type="file" accept="image/*" multiple hidden data-photo-input="${safe(b.id)}">
           </div>
           <div class="bill-photo-gallery hidden" data-photo-gallery="${safe(b.id)}"></div>
           <p class="muted bill-photo-status" data-photo-status="${safe(b.id)}" aria-live="polite"></p>
@@ -441,12 +445,6 @@ async function uploadBillPhotos(billId, input) {
       `).join("")
     : '<p class="muted">No matching bills found.</p>';
 
-  $("savedBills").querySelectorAll("[data-photo-add]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const input = $("savedBills").querySelector(`[data-photo-input="${CSS.escape(String(btn.dataset.photoAdd))}"]`);
-      input?.click();
-    });
-  });
   $("savedBills").querySelectorAll("[data-photo-input]").forEach(input => {
     input.addEventListener("change", () => {
       uploadBillPhotos(input.dataset.photoInput, input).catch(error => {
