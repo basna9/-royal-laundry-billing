@@ -491,3 +491,11 @@ hr{border-top-color:#e5ebf1}
     animation:none!important;opacity:1!important;transform:none!important;
   }
 }
+
+
+/* Private clothing reference photos — Saved Bills only */
+.bill-photo-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;flex-basis:100%;width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.bill-photo-item{margin:0;min-width:0}
+.bill-photo-item img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#eef2f6}
+.bill-photo-item button{width:100%;margin-top:6px}
+.bill-photo-status{flex-basis:100%;width:100%;margin:0;font-size:12px}

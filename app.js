@@ -337,6 +337,65 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     if(error){message("billMessage","Could not load bills: "+error.message,true);return;}
     billsCache=data||[]; renderSaved();
   }
+ async function loadBillPhotoGallery(billId) {
+  const gallery = $("savedBills").querySelector(`[data-photo-gallery="${CSS.escape(String(billId))}"]`);
+  if (!gallery || !currentUser || !sb) return;
+  gallery.innerHTML = '<p class="muted">Loading private photos…</p>';
+  const prefix = currentUser.id + "/" + billId;
+  const { data: files, error } = await sb.storage.from("private-bill-photos")
+    .list(prefix, { limit: 100, sortBy: { column: "created_at", order: "asc" } });
+  if (error) { gallery.innerHTML = '<p class="muted">Could not load photos: ' + safe(error.message) + '</p>'; return; }
+  const photos = (files || []).filter(file => file.name && !file.name.endsWith("/"));
+  if (!photos.length) { gallery.innerHTML = '<p class="muted">No photos added to this bill yet.</p>'; return; }
+  const signed = await Promise.all(photos.map(async file => {
+    const path = prefix + "/" + file.name;
+    const { data, error: signError } = await sb.storage.from("private-bill-photos").createSignedUrl(path, 3600);
+    return signError ? null : { path, url: data.signedUrl };
+  }));
+  gallery.innerHTML = signed.filter(Boolean).map(photo => `
+    <figure class="bill-photo-item">
+      <img src="${safe(photo.url)}" alt="Private clothing reference photo" loading="lazy">
+      <button type="button" class="secondary" data-photo-delete="${safe(billId)}" data-photo-path="${safe(photo.path)}">Delete photo</button>
+    </figure>
+  `).join("") || '<p class="muted">Photos could not be displayed.</p>';
+  gallery.querySelectorAll("[data-photo-delete]").forEach(button => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      const { error: deleteError } = await sb.storage.from("private-bill-photos").remove([button.dataset.photoPath]);
+      if (deleteError) {
+        button.disabled = false;
+        const status = $("savedBills").querySelector(`[data-photo-status="${CSS.escape(String(billId))}"]`);
+        if (status) status.textContent = "Could not delete photo: " + deleteError.message;
+        return;
+      }
+      await loadBillPhotoGallery(billId);
+    });
+  });
+}
+
+async function uploadBillPhotos(billId, input) {
+  const status = $("savedBills").querySelector(`[data-photo-status="${CSS.escape(String(billId))}"]`);
+  const files = Array.from(input.files || []);
+  input.value = "";
+  if (!files.length || !currentUser || !sb) return;
+  let uploaded = 0;
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) { if (status) status.textContent = "Only image files are allowed."; continue; }
+    if (file.size > 10 * 1024 * 1024) { if (status) status.textContent = file.name + " is over the 10 MB limit."; continue; }
+    if (status) status.textContent = "Uploading " + file.name + "…";
+    const extByType = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif" };
+    const extension = extByType[file.type] || (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const path = currentUser.id + "/" + billId + "/" + crypto.randomUUID() + "." + extension;
+    const { error } = await sb.storage.from("private-bill-photos").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false, cacheControl: "3600" });
+    if (error) { if (status) status.textContent = "Upload failed: " + error.message; }
+    else uploaded++;
+  }
+  if (status && uploaded) status.textContent = uploaded + " photo(s) saved privately.";
+  const gallery = $("savedBills").querySelector(`[data-photo-gallery="${CSS.escape(String(billId))}"]`);
+  if (gallery) gallery.classList.remove("hidden");
+  await loadBillPhotoGallery(billId);
+}
+
  function renderSaved() {
   const query = ($("searchBills").value || "").toLowerCase();
 
@@ -361,6 +420,13 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
             <button type="button" class="secondary" data-notify="${safe(b.id)}">Notify: Order Ready</button>
             ${b.notified_at ? "" : `<button type="button" class="secondary" data-manual-notified="${safe(b.id)}">Mark as Notified</button>`}
           </div>
+          <div class="actions">
+            <button type="button" class="secondary" data-photo-add="${safe(b.id)}">Add photos</button>
+            <button type="button" class="secondary" data-photo-view="${safe(b.id)}">View photos</button>
+            <input type="file" accept="image/*" multiple hidden data-photo-input="${safe(b.id)}">
+          </div>
+          <div class="bill-photo-gallery hidden" data-photo-gallery="${safe(b.id)}"></div>
+          <p class="muted bill-photo-status" data-photo-status="${safe(b.id)}" aria-live="polite"></p>
           <div class="ready-notice hidden" data-ready-panel="${safe(b.id)}">
             <p><strong>Order-ready message</strong></p>
             <p class="muted" data-ready-message="${safe(b.id)}"></p>
@@ -374,6 +440,31 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
         </article>
       `).join("")
     : '<p class="muted">No matching bills found.</p>';
+
+  $("savedBills").querySelectorAll("[data-photo-add]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const input = $("savedBills").querySelector(`[data-photo-input="${CSS.escape(String(btn.dataset.photoAdd))}"]`);
+      input?.click();
+    });
+  });
+  $("savedBills").querySelectorAll("[data-photo-input]").forEach(input => {
+    input.addEventListener("change", () => {
+      uploadBillPhotos(input.dataset.photoInput, input).catch(error => {
+        const status = $("savedBills").querySelector(`[data-photo-status="${CSS.escape(String(input.dataset.photoInput))}"]`);
+        if (status) status.textContent = "Could not upload photos: " + error.message;
+      });
+    });
+  });
+  $("savedBills").querySelectorAll("[data-photo-view]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const gallery = $("savedBills").querySelector(`[data-photo-gallery="${CSS.escape(String(btn.dataset.photoView))}"]`);
+      if (!gallery) return;
+      const opening = gallery.classList.contains("hidden");
+      gallery.classList.toggle("hidden", !opening);
+      btn.textContent = opening ? "Hide photos" : "View photos";
+      if (opening) await loadBillPhotoGallery(btn.dataset.photoView);
+    });
+  });
 
   $("savedBills").querySelectorAll("[data-open]").forEach(btn => {
     btn.addEventListener("click", () => openBill(btn.dataset.open));
