@@ -424,9 +424,7 @@ async function uploadBillPhotos(billId, input) {
             ${b.notified_at ? "" : `<button type="button" class="secondary" data-manual-notified="${safe(b.id)}">Mark as Notified</button>`}
           </div>
           <div class="actions bill-photo-actions">
-            <label class="secondary photo-picker-label">Add photos
-              <input type="file" accept="image/*,.heic,.heif" multiple data-photo-input="${safe(b.id)}">
-            </label>
+            <input class="bill-photo-input" type="file" accept="image/*,.heic,.heif" multiple aria-label="Add photos to bill ${safe(b.bill_number)}" data-photo-input="${safe(b.id)}">
             <button type="button" class="secondary" data-photo-view="${safe(b.id)}">View photos</button>
           </div>
           <div class="bill-photo-gallery hidden" data-photo-gallery="${safe(b.id)}"></div>
