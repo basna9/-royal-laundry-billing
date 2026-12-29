@@ -359,6 +359,7 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
             <button type="button" data-open="${safe(b.id)}">Open</button>
             <button type="button" class="secondary" data-print="${safe(b.id)}">Print</button>
             <button type="button" class="secondary" data-notify="${safe(b.id)}">Notify: Order Ready</button>
+            ${b.notified_at ? "" : `<button type="button" class="secondary" data-manual-notified="${safe(b.id)}">Mark as Notified</button>`}
           </div>
           <div class="ready-notice hidden" data-ready-panel="${safe(b.id)}">
             <p><strong>Order-ready message</strong></p>
@@ -404,6 +405,22 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
       preview.textContent = messageText;
       panel.classList.remove("hidden");
       panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
+  $("savedBills").querySelectorAll("[data-manual-notified]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.manualNotified));
+      if (!bill || bill.notified_at) return;
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+      try {
+        await markBillNotified(bill);
+      } catch (error) {
+        btn.disabled = false;
+        btn.textContent = "Mark as Notified";
+        console.error("Could not manually mark bill notified:", error);
+      }
     });
   });
 
