@@ -533,7 +533,7 @@ hr{border-top-color:#e5ebf1}
 .bill-photo-open span{display:block;margin-top:5px;font-size:12px;color:var(--muted,#64748b)}
 .bill-photo-viewer{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:56px 14px 20px;background:rgba(5,12,10,.96)}
 .bill-photo-viewer.hidden{display:none}
-.bill-photo-viewer img{display:block;max-width:100%;max-height:calc(100dvh - 110px);width:auto;height:auto;object-fit:contain;border-radius:8px}
+.bill-photo-viewer img{display:block;width:100%;height:calc(100dvh - 110px);max-width:100%;max-height:calc(100dvh - 110px);aspect-ratio:auto;object-fit:contain;border-radius:8px}
 .bill-photo-viewer p{margin:0;color:#fff;font-size:13px;text-align:center}
 .bill-photo-viewer-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;font-size:30px;line-height:1}
 body.photo-viewer-open{overflow:hidden}
