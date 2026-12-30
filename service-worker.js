@@ -1,10 +1,10 @@
-const CACHE = "royal-laundry-shell-v43";
+const CACHE = "royal-laundry-shell-v44";
 
 const CORE = [
   "./",
   "./index.html",
   "./styles.css?v=19",
-  "./app.js?v=16",
+  "./app.js?v=17",
   "./config.js",
   "./manifest.json",
   "./royal_laundry_logo_transparent.png"
