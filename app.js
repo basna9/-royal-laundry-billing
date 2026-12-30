@@ -4,7 +4,7 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending", collectionSort = "ascending";
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending", collectionSort = "ascending";\n  let customerBillsCache = [], selectedCustomerKey = null;
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,10 +41,10 @@ function setPage(name) {
     settings: "Settings",
     journal: "Journal & Ledger",
     totalPayments: "Total Payments",
-    clothesCollection: "Clothes Collection"
+    clothesCollection: "Clothes Collection",\n    customers: "Customers"
   })[name];
 
-  if (name === "saved") renderSaved();
+  if (name === "saved") renderSaved();\n  if (name === "customers") loadCustomerHistory();
   if (name === "totalPayments") loadTotalPayments();
   if (name === "clothesCollection") loadCollectionBills();
 
@@ -1114,6 +1114,138 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   $("expenseDate").value = isoToday();
     message("expenseMessage", "Expense saved successfully.");
     await loadJournal();
+  });
+
+  // Customer History is a separate, read-only view; it never mutates bills.
+  function customerIdentity(bill) {
+    const phone = String(bill.customer_phone || "").replace(/\\D/g, "");
+    return phone ? "phone:" + phone : "name:" + String(bill.customer_name || "").trim().toLowerCase();
+  }
+
+  function buildCustomerGroups() {
+    const groups = new Map();
+    customerBillsCache.forEach(bill => {
+      const key = customerIdentity(bill);
+      if (!key || key === "name:") return;
+      if (!groups.has(key)) groups.set(key, {
+        key,
+        name: bill.customer_name || "Customer",
+        phone: bill.customer_phone || "",
+        bills: []
+      });
+      const group = groups.get(key);
+      if (!group.phone && bill.customer_phone) group.phone = bill.customer_phone;
+      if ((!group.name || group.name === "Customer") && bill.customer_name) group.name = bill.customer_name;
+      group.bills.push(bill);
+    });
+    return Array.from(groups.values()).map(group => {
+      group.bills.sort((a,b) => String(b.bill_date || b.created_at || "").localeCompare(String(a.bill_date || a.created_at || "")));
+      group.totalBilled = group.bills.reduce((sum,bill) => sum + (Number(bill.total) || 0), 0);
+      group.received = group.bills.filter(bill => bill.payment_status === "PAID").reduce((sum,bill) => sum + (Number(bill.total) || 0), 0);
+      group.pending = group.bills.filter(bill => bill.payment_status !== "PAID").reduce((sum,bill) => sum + (Number(bill.total) || 0), 0);
+      return group;
+    }).sort((a,b) => a.name.localeCompare(b.name));
+  }
+
+  async function loadCustomerHistory() {
+    if (!sb || !currentUser) {
+      customerBillsCache = [];
+      message("customerHistoryStatus", "Please sign in to view customer history.", true);
+      renderCustomerHistory();
+      return;
+    }
+    message("customerHistoryStatus", "Loading customer history…");
+    try {
+      customerBillsCache = await fetchAllOwnedRows("bills");
+      selectedCustomerKey = null;
+      renderCustomerHistory();
+      const customers = buildCustomerGroups();
+      message("customerHistoryStatus", customers.length + " customers found.");
+    } catch (error) {
+      message("customerHistoryStatus", "Could not load customer history: " + (error?.message || "Please try again."), true);
+    }
+  }
+
+  function renderCustomerHistory() {
+    const query = ($("customerHistorySearch").value || "").trim().toLowerCase();
+    const customers = buildCustomerGroups().filter(customer =>
+      [customer.name, customer.phone].some(value => String(value || "").toLowerCase().includes(query))
+    );
+    $("customerHistoryList").innerHTML = customers.length ? customers.map(customer => `
+      <article class="bill-card">
+        <div>
+          <strong>${safe(customer.name)}</strong>
+          <p class="muted">${safe(customer.phone || "No phone number")} · ${customer.bills.length} order(s)</p>
+          <p><strong>${money(customer.totalBilled)}</strong> billed</p>
+        </div>
+        <div class="actions">
+          <button type="button" data-customer-view="${safe(customer.key)}">View history</button>
+          ${customer.phone ? `<button type="button" class="secondary" data-customer-call="${safe(customer.key)}">Call</button>` : ""}
+        </div>
+      </article>
+    `).join("") : '<p class="muted">No customers found.</p>';
+
+    $("customerHistoryList").querySelectorAll("[data-customer-view]").forEach(button => {
+      button.addEventListener("click", () => {
+        selectedCustomerKey = button.dataset.customerView;
+        renderCustomerDetail();
+      });
+    });
+    $("customerHistoryList").querySelectorAll("[data-customer-call]").forEach(button => {
+      button.addEventListener("click", () => {
+        const customer = buildCustomerGroups().find(item => item.key === button.dataset.customerCall);
+        const phone = String(customer?.phone || "").trim().replace(/[^0-9+]/g, "");
+        if (phone) window.location.href = "tel:" + phone;
+      });
+    });
+    renderCustomerDetail();
+  }
+
+  function renderCustomerDetail() {
+    const target = $("customerHistoryDetail");
+    const customer = buildCustomerGroups().find(item => item.key === selectedCustomerKey);
+    if (!customer) {
+      target.classList.add("hidden");
+      target.innerHTML = "";
+      return;
+    }
+    target.classList.remove("hidden");
+    target.innerHTML = `
+      <section class="panel customer-history-detail">
+        <div class="section-head">
+          <div><h3>${safe(customer.name)}</h3><p class="muted">${safe(customer.phone || "No phone number")}</p></div>
+          <button type="button" class="secondary" id="closeCustomerHistory">Close</button>
+        </div>
+        <div class="collection-summary">
+          <div><span>Total billed</span><strong>${money(customer.totalBilled)}</strong></div>
+          <div><span>Received</span><strong>${money(customer.received)}</strong></div>
+          <div><span>Pending</span><strong>${money(customer.pending)}</strong></div>
+          <div><span>Orders</span><strong>${customer.bills.length}</strong></div>
+        </div>
+        <h3>Previous orders</h3>
+        <div class="saved-list">
+          ${customer.bills.map(bill => `
+            <article class="bill-card">
+              <div>
+                <strong>Bill #${safe(bill.bill_number || "—")}</strong>
+                <p class="muted">${safe(bill.bill_date || "Date unavailable")}</p>
+                <span class="payment-status ${bill.payment_status === "PAID" ? "paid" : "pending"}">${safe(bill.payment_status === "PAID" ? "PAID" : "PAYMENT PENDING")}</span>
+              </div>
+              <strong>${money(bill.total)}</strong>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+    `;
+    $("closeCustomerHistory").addEventListener("click", () => {
+      selectedCustomerKey = null;
+      renderCustomerDetail();
+    });
+  }
+
+  $("customerHistorySearch").addEventListener("input", () => {
+    selectedCustomerKey = null;
+    renderCustomerHistory();
   });
 
   // READ-ONLY BACKUP & EXPORT — never updates or deletes business records.
