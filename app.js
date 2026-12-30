@@ -1198,6 +1198,8 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     message("dashboardMessage", bills.length + " bills and " + expenses.length + " expense records included. Updated just now.");
   }
 
+  $("refreshDashboardBtn").addEventListener("click", loadBusinessDashboard);
+
   // Customer History is a separate, read-only view; it never mutates bills.
   function customerIdentity(bill) {
     const phone = String(bill.customer_phone || "").replace(/\D/g, "");
