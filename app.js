@@ -1111,7 +1111,12 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     }
 
     $("expenseForm").reset();
-    const photoViewer = $("billPhotoViewer");
+  $("expenseDate").value = isoToday();
+    message("expenseMessage", "Expense saved successfully.");
+    await loadJournal();
+  });
+
+  const photoViewer = $("billPhotoViewer");
   const closePhotoViewer = () => {
     if (!photoViewer) return;
     photoViewer.classList.add("hidden");
@@ -1125,11 +1130,6 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && photoViewer && !photoViewer.classList.contains("hidden")) closePhotoViewer();
-  });
-
-  $("expenseDate").value = isoToday();
-    message("expenseMessage", "Expense saved successfully.");
-    await loadJournal();
   });
 
   $("journalDate").addEventListener("change", loadJournal);
