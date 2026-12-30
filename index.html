@@ -48,6 +48,7 @@
       <nav class="tabs" aria-label="Main pages">
         <button class="tab active" data-page="new">＋ New Bill</button>
         <button class="tab" data-page="saved">▤ Saved Bills</button>
+        <button class="tab" data-page="customers">Customers</button>
         <button class="tab" data-page="settings">⚙ Settings</button>
         <button class="tab" data-page="journal">📒 Journal & Ledger</button>
         <button class="tab" data-page="totalPayments">₹ Total Payments</button>
@@ -119,6 +120,17 @@
         <section class="panel"><div class="section-head"><div><h2>Saved bills</h2><p class="muted">Bills belonging to this account.</p></div></div>
           <input id="searchBills" placeholder="Search bill number, customer, phone or date">
           <div id="savedBills" class="saved-list"><p class="muted">Loading bills…</p></div>
+        </section>
+      </section>
+
+      <section id="customersPage" class="page hidden">
+        <section class="panel">
+          <div class="section-head"><div><h2>Customer History</h2><p class="muted">View previous orders and payment totals. This section is read-only.</p></div></div>
+          <label for="customerHistorySearch">Find a customer</label>
+          <input id="customerHistorySearch" type="search" placeholder="Search customer name or phone" autocomplete="off">
+          <p id="customerHistoryStatus" class="muted" role="status">Loading customer records…</p>
+          <div id="customerHistoryList" class="saved-list"></div>
+          <div id="customerHistoryDetail" class="hidden"></div>
         </section>
       </section>
 
@@ -369,7 +381,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
   <script>
     // Show the branded opening screen briefly on each fresh app launch.
     window.setTimeout(() => {
