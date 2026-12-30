@@ -537,3 +537,23 @@ hr{border-top-color:#e5ebf1}
 .bill-photo-viewer p{margin:0;color:#fff;font-size:13px;text-align:center}
 .bill-photo-viewer-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;font-size:30px;line-height:1}
 body.photo-viewer-open{overflow:hidden}
+
+
+/* Business Dashboard — read-only overview */
+.business-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.business-kpi{display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.business-kpi span{font-size:13px;font-weight:700;color:var(--muted)}
+.business-kpi strong{font-size:clamp(19px,2.4vw,25px);letter-spacing:-.5px;overflow-wrap:anywhere;color:var(--ink)}
+.business-kpi small{font-size:11px}
+.dashboard-monthly-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.dashboard-month-row{min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.dashboard-month-heading,.dashboard-month-metrics{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dashboard-month-heading{font-size:13px}
+.dashboard-month-heading strong:last-child{font-variant-numeric:tabular-nums}
+.dashboard-month-metrics{margin:8px 0 10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.dashboard-bar-track{height:7px;overflow:hidden;margin-top:6px;border-radius:99px;background:#edf1f5}
+.dashboard-bar-track span{display:block;height:100%;border-radius:inherit}
+.dashboard-income-bar{background:#16805d}
+.dashboard-expense-bar{background:#4d83b5}
+@media(max-width:760px){.business-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-monthly-rows{grid-template-columns:1fr}}
+@media(max-width:390px){.business-kpi{padding:12px}.business-kpi strong{font-size:18px}}

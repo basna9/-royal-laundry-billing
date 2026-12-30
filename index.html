@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/royal-laundry-icon.svg">
   <link rel="apple-touch-icon" href="./royal_laundry_logo_transparent.png">
-  <link rel="stylesheet" href="styles.css?v=19">  <title>Royal Laundry Billing</title>
+  <link rel="stylesheet" href="styles.css?v=20">  <title>Royal Laundry Billing</title>
 </head>
 <body>
   <div id="openingSplash" class="opening-splash" role="status" aria-label="Royal Laundry Billing opening">
@@ -49,6 +49,7 @@
         <button class="tab active" data-page="new">＋ New Bill</button>
         <button class="tab" data-page="saved">▤ Saved Bills</button>
         <button class="tab" data-page="customers">Customers</button>
+        <button class="tab" data-page="dashboard">Business Dashboard</button>
         <button class="tab" data-page="settings">⚙ Settings</button>
         <button class="tab" data-page="journal">📒 Journal & Ledger</button>
         <button class="tab" data-page="totalPayments">₹ Total Payments</button>
@@ -131,6 +132,27 @@
           <p id="customerHistoryStatus" class="muted" role="status">Loading customer records…</p>
           <div id="customerHistoryList" class="saved-list"></div>
           <div id="customerHistoryDetail" class="hidden"></div>
+        </section>
+      </section>
+
+      <section id="dashboardPage" class="page hidden">
+        <section class="panel">
+          <div class="section-head">
+            <div><h2>Business Dashboard</h2><p class="muted">A read-only overview of payments and expenses from your saved records.</p></div>
+            <button type="button" class="secondary" id="refreshDashboardBtn">Refresh</button>
+          </div>
+          <div class="business-kpi-grid">
+            <article class="business-kpi"><span>Total received</span><strong id="dashboardReceived">₹0.00</strong><small id="dashboardReceivedCount">0 paid bills</small></article>
+            <article class="business-kpi"><span>Pending payments</span><strong id="dashboardPending">₹0.00</strong><small id="dashboardPendingCount">0 pending bills</small></article>
+            <article class="business-kpi"><span>Recorded expenses</span><strong id="dashboardExpenses">₹0.00</strong><small id="dashboardExpenseCount">0 expense records</small></article>
+            <article class="business-kpi"><span>Estimated profit</span><strong id="dashboardProfit">₹0.00</strong><small id="dashboardProfitNote">Received payments minus recorded expenses</small></article>
+          </div>
+          <p class="muted small">Profit is calculated as payments received minus recorded expenses. Pending bills are shown separately and are not counted as revenue.</p>
+          <hr>
+          <h3>Monthly performance · Last 6 months</h3>
+          <p class="muted small">Green bars show received payments; blue bars show recorded expenses. The amount beside each month is its balance.</p>
+          <div id="dashboardMonthlyRows" class="dashboard-monthly-rows"><p class="muted">Monthly figures will appear here.</p></div>
+          <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
         </section>
       </section>
 
@@ -381,7 +403,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
   <script>
     // Show the branded opening screen briefly on each fresh app launch.
     window.setTimeout(() => {
