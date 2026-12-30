@@ -43,9 +43,11 @@ function setPage(name) {
     journal: "Journal & Ledger",
     totalPayments: "Total Payments",
     clothesCollection: "Clothes Collection",
-    customers: "Customers"
+    customers: "Customers",
+    dashboard: "Business Dashboard"
   })[name];
 
+  if (name === "dashboard") loadBusinessDashboard();
   if (name === "saved") renderSaved();
   if (name === "customers") loadCustomerHistory();
   if (name === "totalPayments") loadTotalPayments();
@@ -1118,6 +1120,83 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     message("expenseMessage", "Expense saved successfully.");
     await loadJournal();
   });
+
+  // BUSINESS DASHBOARD — read-only totals from this account's bills and expenses.
+  function dashboardMonthLabel(monthKey) {
+    const [year, month] = monthKey.split("-").map(Number);
+    return new Date(year, month - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  }
+
+  function buildDashboardMonths(bills, expenses) {
+    const now = new Date();
+    const months = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+      months.push({ key, label: dashboardMonthLabel(key), income: 0, expenses: 0 });
+    }
+    const byMonth = new Map(months.map(month => [month.key, month]));
+    bills.forEach(bill => {
+      if (bill.payment_status !== "PAID") return;
+      const date = String(bill.paid_at || bill.bill_date || "");
+      const month = byMonth.get(date.slice(0, 7));
+      if (month) month.income += Number(bill.total || 0);
+    });
+    expenses.forEach(expense => {
+      const month = byMonth.get(String(expense.expense_date || "").slice(0, 7));
+      if (month) month.expenses += Number(expense.amount || 0);
+    });
+    return months.map(month => ({ ...month, balance: month.income - month.expenses }));
+  }
+
+  async function loadBusinessDashboard() {
+    if (!sb || !currentUser) {
+      message("dashboardMessage", "Please sign in to view your business dashboard.", true);
+      return;
+    }
+    message("dashboardMessage", "Loading your business overview…");
+    const [billsResult, expensesResult] = await Promise.allSettled([
+      fetchAllOwnedRows("bills"),
+      fetchAllOwnedRows("expenses")
+    ]);
+    if (billsResult.status === "rejected" || expensesResult.status === "rejected") {
+      const error = billsResult.status === "rejected" ? billsResult.reason : expensesResult.reason;
+      message("dashboardMessage", "Could not load dashboard: " + (error?.message || "Please try again."), true);
+      return;
+    }
+    const bills = billsResult.value;
+    const expenses = expensesResult.value;
+    const received = bills.filter(bill => bill.payment_status === "PAID")
+      .reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const pending = bills.filter(bill => bill.payment_status !== "PAID")
+      .reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const expenseTotal = expenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+    const profit = received - expenseTotal;
+    $("dashboardReceived").textContent = money(received);
+    $("dashboardPending").textContent = money(pending);
+    $("dashboardExpenses").textContent = money(expenseTotal);
+    $("dashboardProfit").textContent = money(profit);
+    $("dashboardReceivedCount").textContent = bills.filter(bill => bill.payment_status === "PAID").length + " paid bills";
+    $("dashboardPendingCount").textContent = bills.filter(bill => bill.payment_status !== "PAID").length + " pending bills";
+    $("dashboardExpenseCount").textContent = expenses.length + (expenses.length === 1 ? " expense record" : " expense records");
+    $("dashboardProfitNote").textContent = "Received payments minus recorded expenses";
+    const months = buildDashboardMonths(bills, expenses);
+    const maximum = Math.max(1, ...months.flatMap(month => [month.income, month.expenses]));
+    $("dashboardMonthlyRows").innerHTML = months.map(month => {
+      const incomeWidth = Math.max(0, Math.min(100, month.income / maximum * 100));
+      const expenseWidth = Math.max(0, Math.min(100, month.expenses / maximum * 100));
+      return `<article class="dashboard-month-row">
+        <div class="dashboard-month-heading"><strong>${safe(month.label)}</strong><strong>${money(month.balance)}</strong></div>
+        <div class="dashboard-month-metrics">
+          <span>Received ${money(month.income)}</span>
+          <span>Expenses ${money(month.expenses)}</span>
+        </div>
+        <div class="dashboard-bar-track" aria-label="Monthly received payments"><span class="dashboard-income-bar" style="width:${incomeWidth}%"></span></div>
+        <div class="dashboard-bar-track" aria-label="Monthly expenses"><span class="dashboard-expense-bar" style="width:${expenseWidth}%"></span></div>
+      </article>`;
+    }).join("");
+    message("dashboardMessage", bills.length + " bills and " + expenses.length + " expense records included. Updated just now.");
+  }
 
   // Customer History is a separate, read-only view; it never mutates bills.
   function customerIdentity(bill) {
