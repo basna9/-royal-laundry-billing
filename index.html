@@ -126,7 +126,16 @@
         <section class="panel"><h2>Account & device</h2><p id="accountInfo" class="muted"></p>
           <h3>Link another phone</h3><p class="muted">The secure one-time linking flow is planned but not enabled in this starter. Do not use an improvised code to share access.</p>
           <button type="button" class="secondary" id="linkInfoBtn">How linking will work</button><p id="linkInfo" class="message"></p>
-          <hr><h3>Data safety</h3><p class="muted">Bills are stored in the cloud. Keep your login secure and make regular backups once backup/export is implemented.</p>
+          <hr><h3>Backup &amp; Export</h3>
+          <p class="muted">Download copies of your business records. These actions only read your account data and do not change saved bills or expenses.</p>
+          <div class="button-row">
+            <button type="button" class="secondary" id="exportBillsCsvBtn">Download Bills CSV</button>
+            <button type="button" class="secondary" id="exportExpensesCsvBtn">Download Expenses CSV</button>
+            <button type="button" id="exportFullBackupBtn">Download Full Backup JSON</button>
+          </div>
+          <p class="muted small">Private clothing reference photos are stored separately and are not included in these downloads.</p>
+          <p id="exportMessage" class="message" role="status" aria-live="polite"></p>
+          <hr><h3>Data safety</h3><p class="muted">Bills are stored in the cloud. Keep your login secure and download backups regularly.</p>
         </section>
       </section>
       <section id="journalPage" class="page hidden">
@@ -360,7 +369,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
   <script>
     // Show the branded opening screen briefly on each fresh app launch.
     window.setTimeout(() => {
