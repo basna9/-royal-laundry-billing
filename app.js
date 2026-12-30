@@ -354,10 +354,24 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
   }));
   gallery.innerHTML = signed.filter(Boolean).map(photo => `
     <figure class="bill-photo-item">
-      <img src="${safe(photo.url)}" alt="Private clothing reference photo" loading="lazy">
+      <button type="button" class="bill-photo-open" data-photo-full="${safe(photo.url)}" aria-label="View photo in full screen">
+        <img src="${safe(photo.url)}" alt="Private clothing reference photo" loading="lazy">
+        <span>Tap to view full size</span>
+      </button>
       <button type="button" class="secondary" data-photo-delete="${safe(billId)}" data-photo-path="${safe(photo.path)}">Delete photo</button>
     </figure>
   `).join("") || '<p class="muted">Photos could not be displayed.</p>';
+  gallery.querySelectorAll("[data-photo-full]").forEach(button => {
+    button.addEventListener("click", () => {
+      const viewer = $("billPhotoViewer");
+      const image = $("billPhotoViewerImage");
+      if (!viewer || !image) return;
+      image.src = button.dataset.photoFull;
+      viewer.classList.remove("hidden");
+      viewer.setAttribute("aria-hidden", "false");
+      document.body.classList.add("photo-viewer-open");
+    });
+  });
   gallery.querySelectorAll("[data-photo-delete]").forEach(button => {
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -1097,7 +1111,23 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     }
 
     $("expenseForm").reset();
-    $("expenseDate").value = isoToday();
+    const photoViewer = $("billPhotoViewer");
+  const closePhotoViewer = () => {
+    if (!photoViewer) return;
+    photoViewer.classList.add("hidden");
+    photoViewer.setAttribute("aria-hidden", "true");
+    $("billPhotoViewerImage").src = "";
+    document.body.classList.remove("photo-viewer-open");
+  };
+  $("billPhotoViewerClose")?.addEventListener("click", closePhotoViewer);
+  photoViewer?.addEventListener("click", event => {
+    if (event.target === photoViewer) closePhotoViewer();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && photoViewer && !photoViewer.classList.contains("hidden")) closePhotoViewer();
+  });
+
+  $("expenseDate").value = isoToday();
     message("expenseMessage", "Expense saved successfully.");
     await loadJournal();
   });
