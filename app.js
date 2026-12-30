@@ -4,7 +4,8 @@
   const hasConfig = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
     !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
   const $ = id => document.getElementById(id);
-  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending", collectionSort = "ascending";\n  let customerBillsCache = [], selectedCustomerKey = null;
+  let sb = null, currentUser = null, items = [], billsCache = [], currentBillId = null, pendingSmsLink = null, journalRefreshTimer = null, collectionBillsCache = [], collectionFilter = "pending", collectionSort = "ascending";
+  let customerBillsCache = [], selectedCustomerKey = null;
   const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
   const isoToday = () => new Date().toISOString().slice(0,10);
   const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,10 +42,12 @@ function setPage(name) {
     settings: "Settings",
     journal: "Journal & Ledger",
     totalPayments: "Total Payments",
-    clothesCollection: "Clothes Collection",\n    customers: "Customers"
+    clothesCollection: "Clothes Collection",
+    customers: "Customers"
   })[name];
 
-  if (name === "saved") renderSaved();\n  if (name === "customers") loadCustomerHistory();
+  if (name === "saved") renderSaved();
+  if (name === "customers") loadCustomerHistory();
   if (name === "totalPayments") loadTotalPayments();
   if (name === "clothesCollection") loadCollectionBills();
 
@@ -1118,7 +1121,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
 
   // Customer History is a separate, read-only view; it never mutates bills.
   function customerIdentity(bill) {
-    const phone = String(bill.customer_phone || "").replace(/\\D/g, "");
+    const phone = String(bill.customer_phone || "").replace(/\D/g, "");
     return phone ? "phone:" + phone : "name:" + String(bill.customer_name || "").trim().toLowerCase();
   }
 
