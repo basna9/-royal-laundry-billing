@@ -419,6 +419,7 @@ async function uploadBillPhotos(billId, input) {
           </div>
           <div class="actions">
             <button type="button" data-open="${safe(b.id)}">Open</button>
+            <button type="button" class="secondary" data-call="${safe(b.id)}" ${String(b.customer_phone || "").trim() ? "" : "disabled"}>Call</button>
             <button type="button" class="secondary" data-print="${safe(b.id)}">Print</button>
             <button type="button" class="secondary" data-notify="${safe(b.id)}">Notify: Order Ready</button>
             ${b.notified_at ? "" : `<button type="button" class="secondary" data-manual-notified="${safe(b.id)}">Mark as Notified</button>`}
@@ -464,6 +465,15 @@ async function uploadBillPhotos(billId, input) {
 
   $("savedBills").querySelectorAll("[data-open]").forEach(btn => {
     btn.addEventListener("click", () => openBill(btn.dataset.open));
+  });
+
+  $("savedBills").querySelectorAll("[data-call]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bill = billsCache.find(b => String(b.id) === String(btn.dataset.call));
+      const phone = String(bill?.customer_phone || "").trim().replace(/[^0-9+]/g, "");
+      if (!phone) return;
+      window.location.href = "tel:" + phone;
+    });
   });
 
   $("savedBills").querySelectorAll("[data-print]").forEach(btn => {
