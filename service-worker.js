@@ -3,7 +3,7 @@ const CACHE = "royal-laundry-shell-v47";
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=19",
+  "./styles.css?v=20",
   "./app.js?v=20",
   "./config.js",
   "./manifest.json",
