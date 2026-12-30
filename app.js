@@ -1116,6 +1116,93 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     await loadJournal();
   });
 
+  // READ-ONLY BACKUP & EXPORT — never updates or deletes business records.
+  async function fetchAllOwnedRows(table) {
+    const rows = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb.from(table).select("*")
+        .eq("owner_id", currentUser.id)
+        .order("created_at", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    return rows;
+  }
+
+  function downloadExportFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType + ";charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  function rowsToCsv(rows) {
+    if (!rows.length) return "\uFEFFNo records found\r\n";
+    const columns = Array.from(new Set(rows.flatMap(row => Object.keys(row))));
+    const cell = value => {
+      if (value === null || value === undefined) return "";
+      const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    return "\uFEFF" + [columns, ...rows.map(row => columns.map(key => row[key]))]
+      .map(row => row.map(cell).join(",")).join("\r\n");
+  }
+
+  async function runDataExport(kind) {
+    if (!sb || !currentUser) {
+      message("exportMessage", "Please sign in before downloading your records.", true);
+      return;
+    }
+    const buttons = ["exportBillsCsvBtn", "exportExpensesCsvBtn", "exportFullBackupBtn"]
+      .map(id => $(id)).filter(Boolean);
+    buttons.forEach(button => { button.disabled = true; });
+    message("exportMessage", "Preparing your secure account export…");
+    try {
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (kind === "bills") {
+        const bills = await fetchAllOwnedRows("bills");
+        downloadExportFile("royal-laundry-bills-" + stamp + ".csv", rowsToCsv(bills), "text/csv");
+        message("exportMessage", bills.length + " bill records exported.");
+      } else if (kind === "expenses") {
+        const expenses = await fetchAllOwnedRows("expenses");
+        downloadExportFile("royal-laundry-expenses-" + stamp + ".csv", rowsToCsv(expenses), "text/csv");
+        message("exportMessage", expenses.length + " expense records exported.");
+      } else {
+        const [bills, expenses] = await Promise.all([
+          fetchAllOwnedRows("bills"),
+          fetchAllOwnedRows("expenses")
+        ]);
+        const backup = {
+          format: "royal-laundry-backup",
+          version: 1,
+          exported_at: new Date().toISOString(),
+          note: "Private clothing reference photos are stored separately and are not included.",
+          bills,
+          expenses
+        };
+        downloadExportFile("royal-laundry-full-backup-" + stamp + ".json",
+          JSON.stringify(backup, null, 2), "application/json");
+        message("exportMessage", bills.length + " bills and " + expenses.length + " expenses included in the backup.");
+      }
+    } catch (error) {
+      message("exportMessage", "Export failed: " + (error?.message || "Please try again."), true);
+    } finally {
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  $("exportBillsCsvBtn").addEventListener("click", () => runDataExport("bills"));
+  $("exportExpensesCsvBtn").addEventListener("click", () => runDataExport("expenses"));
+  $("exportFullBackupBtn").addEventListener("click", () => runDataExport("full"));
+
   const photoViewer = $("billPhotoViewer");
   const closePhotoViewer = () => {
     if (!photoViewer) return;
