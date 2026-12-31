@@ -44,10 +44,12 @@ function setPage(name) {
     totalPayments: "Total Payments",
     clothesCollection: "Clothes Collection",
     customers: "Customers",
-    dashboard: "Business Dashboard"
+    dashboard: "Business Dashboard",
+    reports: "Business Reports"
   })[name];
 
   if (name === "dashboard") loadBusinessDashboard();
+  if (name === "reports") loadBusinessReports();
   if (name === "saved") renderSaved();
   if (name === "customers") loadCustomerHistory();
   if (name === "totalPayments") loadTotalPayments();
@@ -1199,6 +1201,144 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   }
 
   $("refreshDashboardBtn").addEventListener("click", loadBusinessDashboard);
+
+  // BUSINESS REPORTS — read-only summaries from the signed-in owner's existing records.
+  let businessReportBills = [];
+  let businessReportExpenses = [];
+
+  function reportDateRange() {
+    const mode = $("reportPeriod").value;
+    const today = isoToday();
+    const date = new Date(today + "T12:00:00");
+    let start = "", end = today;
+    if (mode === "day") start = end = today;
+    else if (mode === "week") {
+      date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+      start = date.toISOString().slice(0, 10);
+    } else if (mode === "month") start = today.slice(0, 7) + "-01";
+    else if (mode === "year") start = today.slice(0, 4) + "-01-01";
+    else if (mode === "custom") {
+      start = $("reportFrom").value;
+      end = $("reportTo").value;
+    } else if (mode === "all") return { start: "", end: "", label: "All time" };
+    if (!start || !end || start > end) throw new Error("Choose a valid start and end date.");
+    return { start, end, label: start === end ? start : start + " to " + end };
+  }
+
+  function reportWithin(dateValue, range) {
+    const value = String(dateValue || "").slice(0, 10);
+    return Boolean(value) && (!range.start || value >= range.start) && (!range.end || value <= range.end);
+  }
+
+  function renderBusinessReport() {
+    const range = reportDateRange();
+    const billsInPeriod = businessReportBills.filter(bill => reportWithin(bill.bill_date, range));
+    const paidBills = businessReportBills.filter(bill =>
+      bill.payment_status === "PAID" && reportWithin(bill.paid_at || bill.bill_date, range)
+    );
+    const pendingBills = billsInPeriod.filter(bill => bill.payment_status !== "PAID");
+    const expensesInPeriod = businessReportExpenses.filter(expense => reportWithin(expense.expense_date, range));
+    const received = paidBills.reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const pending = pendingBills.reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const expenseTotal = expensesInPeriod.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+    const billValue = billsInPeriod.reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    $("reportRangeLabel").textContent = range.label;
+    $("reportBillCount").textContent = String(billsInPeriod.length);
+    $("reportReceived").textContent = money(received);
+    $("reportPending").textContent = money(pending);
+    $("reportExpenseTotal").textContent = money(expenseTotal);
+    $("reportNet").textContent = money(received - expenseTotal);
+    $("reportPaidCount").textContent = paidBills.length + (paidBills.length === 1 ? " paid bill" : " paid bills");
+    $("reportPendingCount").textContent = pendingBills.length + (pendingBills.length === 1 ? " pending bill" : " pending bills");
+    $("reportExpenseCount").textContent = expensesInPeriod.length + (expensesInPeriod.length === 1 ? " expense" : " expenses");
+    $("reportBillValue").textContent = money(billValue) + " bill value";
+
+    const categories = new Map();
+    expensesInPeriod.forEach(expense => {
+      const category = String(expense.category || "Uncategorised");
+      categories.set(category, (categories.get(category) || 0) + Number(expense.amount || 0));
+    });
+    const sorted = Array.from(categories.entries()).sort((a,b) => b[1] - a[1]);
+    $("reportExpenseCategories").innerHTML = sorted.length ? sorted.map(([category, amount]) => {
+      const width = expenseTotal > 0 ? Math.max(0, Math.min(100, amount / expenseTotal * 100)) : 0;
+      return `<article class="report-category-row"><div><strong>${safe(category)}</strong><span>${money(amount)}</span></div><div class="report-category-track"><span style="width:${width}%"></span></div></article>`;
+    }).join("") : '<p class="muted">No recorded expenses in this period.</p>';
+
+    $("reportSummaryNote").textContent =
+      "Bills are counted by bill date; payments received use paid date when available (older records fall back to bill date); expenses use expense date.";
+    return { range, billsInPeriod, paidBills, pendingBills, expensesInPeriod, received, pending, expenseTotal, billValue, sorted };
+  }
+
+  async function loadBusinessReports() {
+    if (!sb || !currentUser) { message("reportsMessage", "Please sign in to view business reports.", true); return; }
+    message("reportsMessage", "Preparing your business report…");
+    const [billsResult, expensesResult] = await Promise.allSettled([
+      fetchAllOwnedRows("bills"), fetchAllOwnedRows("expenses")
+    ]);
+    if (billsResult.status === "rejected" || expensesResult.status === "rejected") {
+      const error = billsResult.status === "rejected" ? billsResult.reason : expensesResult.reason;
+      message("reportsMessage", "Could not load report: " + (error?.message || "Please try again."), true);
+      return;
+    }
+    businessReportBills = billsResult.value;
+    businessReportExpenses = expensesResult.value;
+    try { renderBusinessReport(); message("reportsMessage", "Report updated just now."); }
+    catch (error) { message("reportsMessage", error?.message || "Choose a valid report period.", true); }
+  }
+
+  $("reportPeriod").addEventListener("change", () => {
+    const custom = $("reportPeriod").value === "custom";
+    $("reportCustomDates").classList.toggle("hidden", !custom);
+    if (custom) {
+      $("reportFrom").value = $("reportFrom").value || isoToday().slice(0, 7) + "-01";
+      $("reportTo").value = $("reportTo").value || isoToday();
+    }
+    try { renderBusinessReport(); message("reportsMessage", "Report updated."); }
+    catch (error) { message("reportsMessage", error.message, true); }
+  });
+  ["reportFrom", "reportTo"].forEach(id => $(id).addEventListener("change", () => {
+    try { renderBusinessReport(); message("reportsMessage", "Report updated."); }
+    catch (error) { message("reportsMessage", error.message, true); }
+  }));
+  $("refreshReportsBtn").addEventListener("click", loadBusinessReports);
+  $("downloadReportCsvBtn").addEventListener("click", () => {
+    try {
+      const report = renderBusinessReport();
+      const csvRows = [
+        ["Metric", "Value"],
+        ["Period", report.range.label],
+        ["Bills created", report.billsInPeriod.length],
+        ["Bill value", report.billValue],
+        ["Payments received", report.received],
+        ["Paid bill count", report.paidBills.length],
+        ["Pending payments", report.pending],
+        ["Pending bill count", report.pendingBills.length],
+        ["Recorded expenses", report.expenseTotal],
+        ["Expense record count", report.expensesInPeriod.length],
+        ["Estimated net", report.received - report.expenseTotal],
+        [],
+        ["Expense category", "Amount"],
+        ...report.sorted
+      ];
+      const csv = "\uFEFF" + csvRows.map(row => row.map(value => {
+        const text = String(value ?? "");
+        return '"' + text.replace(/"/g, '""') + '"';
+      }).join(",")).join("\r\n");
+      downloadExportFile("royal-laundry-business-report-" + isoToday() + ".csv", csv, "text/csv");
+      message("reportsMessage", "Report CSV downloaded.");
+    } catch (error) { message("reportsMessage", error.message || "Could not export report.", true); }
+  });
+  $("printBusinessReportBtn").addEventListener("click", () => {
+    try {
+      renderBusinessReport();
+      document.body.classList.add("report-printing");
+      window.print();
+      window.setTimeout(() => document.body.classList.remove("report-printing"), 1200);
+    } catch (error) { message("reportsMessage", error.message || "Could not prepare report.", true); }
+  });
+  window.addEventListener("afterprint", () => document.body.classList.remove("report-printing"));
+
+
 
   // Customer History is a separate, read-only view; it never mutates bills.
   function customerIdentity(bill) {

@@ -557,3 +557,26 @@ body.photo-viewer-open{overflow:hidden}
 .dashboard-expense-bar{background:#4d83b5}
 @media(max-width:760px){.business-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-monthly-rows{grid-template-columns:1fr}}
 @media(max-width:390px){.business-kpi{padding:12px}.business-kpi strong{font-size:18px}}
+
+
+/* Business Reports — separate read-only reporting page. */
+.report-range{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#f5f8fb;color:var(--muted);font-size:13px}
+.report-range strong{color:var(--ink)}
+.report-kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.report-expense-categories{display:grid;gap:12px;margin:14px 0}
+.report-category-row{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.report-category-row>div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px}
+.report-category-row>div:first-child span{font-variant-numeric:tabular-nums;font-weight:700}
+.report-category-track{height:8px;margin-top:9px;border-radius:99px;overflow:hidden;background:#edf1f5}
+.report-category-track span{display:block;height:100%;border-radius:inherit;background:#16805d}
+@media(max-width:900px){.report-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.report-kpi-grid{grid-template-columns:1fr 1fr}.report-kpi-grid .business-kpi:last-child{grid-column:1/-1}}
+@media print{
+  body.report-printing .page{display:none!important}
+  body.report-printing #reportsPage{display:block!important}
+  body.report-printing .report-controls{display:none!important}
+  body.report-printing .topbar,body.report-printing footer,body.report-printing .tabs{display:none!important}
+  body.report-printing main{margin:0;padding:0;max-width:none}
+  body.report-printing .panel{box-shadow:none;border:0;padding:0}
+  body.report-printing .business-kpi,body.report-printing .report-category-row{break-inside:avoid}
+}
