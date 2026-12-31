@@ -208,7 +208,9 @@
           <p class="muted">Download copies of your business records. These actions only read your account data and do not change saved bills or expenses.</p>
           <div class="button-row">
             <button type="button" class="secondary" id="exportBillsCsvBtn">Download Bills CSV</button>
+            <button type="button" class="secondary" id="exportBillsPdfBtn">Download Bills PDF</button>
             <button type="button" class="secondary" id="exportExpensesCsvBtn">Download Expenses CSV</button>
+            <button type="button" class="secondary" id="exportExpensesPdfBtn">Download Expenses PDF</button>
             <button type="button" id="exportFullBackupBtn">Download Full Backup JSON</button>
           </div>
           <p class="muted small">Private clothing reference photos are stored separately and are not included in these downloads.</p>
@@ -448,7 +450,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
   <script>
     // Show the branded opening screen briefly on each fresh app launch.
     window.setTimeout(() => {
