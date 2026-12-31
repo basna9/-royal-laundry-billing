@@ -1333,7 +1333,8 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       renderBusinessReport();
       document.body.classList.add("report-printing");
       window.print();
-      window.setTimeout(() => document.body.classList.remove("report-printing"), 1200);
+      // Mobile print sheets may open asynchronously; keep print layout active until afterprint.
+      window.setTimeout(() => document.body.classList.remove("report-printing"), 60000);
     } catch (error) { message("reportsMessage", error.message || "Could not prepare report.", true); }
   });
   window.addEventListener("afterprint", () => document.body.classList.remove("report-printing"));
