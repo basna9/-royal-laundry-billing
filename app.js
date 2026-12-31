@@ -1333,45 +1333,179 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     button.disabled = true;
     button.textContent = "Preparing PDF…";
     try {
-      if (!window.html2canvas) throw new Error("The PDF image tool could not load. Please check your internet connection.");
-      if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("The PDF generator could not load. Please check your internet connection.");
-      renderBusinessReport();
-      const reportElement = $("reportsPage").querySelector(".panel") || $("reportsPage");
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const canvas = await window.html2canvas(reportElement, {
-        scale: Math.min(2, window.devicePixelRatio || 1),
-        backgroundColor: "#ffffff",
-        useCORS: true,
-        logging: false
-      });
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("The PDF generator could not load. Please check your internet connection.");
+      }
+      const report = renderBusinessReport();
       const JsPDF = window.jspdf.jsPDF;
       const pdf = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const margin = 10;
-      const pageWidth = 210 - margin * 2;
-      const pageHeight = 297 - margin * 2;
-      const sourcePageHeight = Math.floor(canvas.width * pageHeight / pageWidth);
-      let page = 0;
-      for (let sourceY = 0; sourceY < canvas.height; sourceY += sourcePageHeight) {
-        const sliceHeight = Math.min(sourcePageHeight, canvas.height - sourceY);
-        const slice = document.createElement("canvas");
-        slice.width = canvas.width;
-        slice.height = sliceHeight;
-        slice.getContext("2d").drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-        if (page > 0) pdf.addPage();
-        const imageHeight = sliceHeight * pageWidth / canvas.width;
-        pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, pageWidth, imageHeight, undefined, "FAST");
-        page += 1;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+      let y = margin;
+
+      const addPageHeader = (continued = false) => {
+        pdf.setFillColor(22, 92, 70);
+        pdf.rect(0, 0, pageWidth, 28, "F");
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(continued ? 12 : 17);
+        pdf.text(continued ? "ROYAL LAUNDRY · BUSINESS REPORT" : "ROYAL LAUNDRY", margin, 12);
+        if (!continued) {
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(9);
+          pdf.text("BUSINESS REPORT", margin, 19);
+        }
+        pdf.setTextColor(35, 45, 42);
+        y = 38;
+        if (!continued) {
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(11);
+          pdf.text("Report period", margin, y);
+          pdf.setFont("helvetica", "normal");
+          pdf.text(String(report.range.label || "Selected period"), margin + 31, y);
+          pdf.setFontSize(8);
+          pdf.setTextColor(100, 110, 106);
+          pdf.text("Generated: " + new Date().toLocaleDateString("en-IN"), pageWidth - margin, y, { align: "right" });
+          y += 12;
+        }
+      };
+
+      const ensureSpace = (height) => {
+        if (y + height > pageHeight - 20) {
+          pdf.addPage();
+          addPageHeader(true);
+        }
+      };
+
+      const sectionTitle = (title) => {
+        ensureSpace(14);
+        pdf.setFillColor(232, 242, 237);
+        pdf.roundedRect(margin, y - 5, contentWidth, 9, 1.5, 1.5, "F");
+        pdf.setTextColor(22, 92, 70);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(10);
+        pdf.text(title, margin + 3, y + 1);
+        y += 12;
+      };
+
+      const inr = (value) => "INR " + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      addPageHeader(false);
+      sectionTitle("FINANCIAL SUMMARY");
+
+      const metrics = [
+        ["Bills created", String(report.billsInPeriod.length)],
+        ["Bill value", inr(report.billValue)],
+        ["Payments received", inr(report.received)],
+        ["Paid bills", String(report.paidBills.length)],
+        ["Pending payments", inr(report.pending)],
+        ["Pending bills", String(report.pendingBills.length)],
+        ["Recorded expenses", inr(report.expenseTotal)],
+        ["Expense records", String(report.expensesInPeriod.length)],
+        ["Estimated net", inr(report.received - report.expenseTotal)]
+      ];
+      const gap = 5;
+      const cardWidth = (contentWidth - gap) / 2;
+      const cardHeight = 19;
+      for (let index = 0; index < metrics.length; index += 2) {
+        ensureSpace(cardHeight + 4);
+        const rowY = y;
+        for (let col = 0; col < 2; col += 1) {
+          const metric = metrics[index + col];
+          if (!metric) continue;
+          const x = margin + col * (cardWidth + gap);
+          pdf.setFillColor(247, 249, 248);
+          pdf.setDrawColor(222, 230, 226);
+          pdf.roundedRect(x, rowY, cardWidth, cardHeight, 2, 2, "FD");
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(8);
+          pdf.setTextColor(93, 105, 99);
+          pdf.text(metric[0], x + 4, rowY + 7);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(10);
+          pdf.setTextColor(35, 48, 42);
+          pdf.text(metric[1], x + 4, rowY + 14);
+        }
+        y += cardHeight + 3;
       }
+      y += 2;
+
+      sectionTitle("EXPENSES BY CATEGORY");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8);
+      pdf.setTextColor(90, 100, 95);
+      pdf.text("CATEGORY", margin + 3, y);
+      pdf.text("AMOUNT", pageWidth - margin - 3, y, { align: "right" });
+      y += 3;
+      pdf.setDrawColor(205, 216, 210);
+      pdf.line(margin, y, pageWidth - margin, y);
+      y += 6;
+
+      if (!report.sorted.length) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.setTextColor(90, 100, 95);
+        pdf.text("No recorded expenses in this period.", margin + 3, y);
+        y += 9;
+      } else {
+        report.sorted.forEach(([category, amount]) => {
+          const lines = pdf.splitTextToSize(String(category), contentWidth - 55);
+          const rowHeight = Math.max(8, lines.length * 4.5 + 3);
+          ensureSpace(rowHeight);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(9);
+          pdf.setTextColor(45, 55, 50);
+          pdf.text(lines, margin + 3, y + 1);
+          pdf.setFont("helvetica", "bold");
+          pdf.text(inr(amount), pageWidth - margin - 3, y + 1, { align: "right" });
+          y += rowHeight;
+          pdf.setDrawColor(235, 239, 236);
+          pdf.line(margin, y - 1, pageWidth - margin, y - 1);
+        });
+      }
+
+      ensureSpace(22);
+      y += 5;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      pdf.setTextColor(22, 92, 70);
+      pdf.text("ESTIMATED NET", margin + 3, y + 3);
+      pdf.text(inr(report.received - report.expenseTotal), pageWidth - margin - 3, y + 3, { align: "right" });
+      y += 12;
+
+      const note = "Calculation note: Bills are counted by bill date. Payments received use the paid date when available; older records fall back to bill date. Expenses are counted by expense date. Estimated net is payments received minus recorded expenses.";
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(105, 112, 108);
+      pdf.text(pdf.splitTextToSize(note, contentWidth), margin, y);
+
+      const totalPages = pdf.internal.getNumberOfPages();
+      for (let page = 1; page <= totalPages; page += 1) {
+        pdf.setPage(page);
+        pdf.setDrawColor(220, 226, 222);
+        pdf.line(margin, pageHeight - 13, pageWidth - margin, pageHeight - 13);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7);
+        pdf.setTextColor(120, 128, 123);
+        pdf.text("Royal Laundry & Dry Cleaners", margin, pageHeight - 8);
+        pdf.text("Page " + page + " of " + totalPages, pageWidth - margin, pageHeight - 8, { align: "right" });
+      }
+
       const filename = "royal-laundry-business-report-" + isoToday() + ".pdf";
       const blob = pdf.output("blob");
       const file = new File([blob], filename, { type: "application/pdf" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: "Royal Laundry Business Report" });
-          message("reportsMessage", "PDF is ready to share or save.");
+          message("reportsMessage", "Text-based PDF is ready to share or save.");
         } catch (shareError) {
           if (shareError && shareError.name === "AbortError") {
-            message("reportsMessage", "PDF created. You can tap Print / Save as PDF again to reopen the share options.");
+            message("reportsMessage", "PDF created. Tap Print / Save as PDF again to reopen the share options.");
           } else {
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -1381,7 +1515,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
             link.click();
             link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-            message("reportsMessage", "PDF created. If it opens in a preview, use Share to save it to Files.");
+            message("reportsMessage", "Text-based PDF created. If it opens in a preview, use Share to save it to Files.");
           }
         }
       } else {
@@ -1393,7 +1527,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-        message("reportsMessage", "PDF created. If it opens in a preview, use Share to save it to Files.");
+        message("reportsMessage", "Text-based PDF created. If it opens in a preview, use Share to save it to Files.");
       }
     } catch (error) {
       message("reportsMessage", error.message || "Could not create the PDF report.", true);
@@ -1402,7 +1536,6 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       button.textContent = "Print / Save as PDF";
     }
   });
-
 
 
   // Customer History is a separate, read-only view; it never mutates bills.
