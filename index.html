@@ -50,6 +50,7 @@
         <button class="tab" data-page="saved">▤ Saved Bills</button>
         <button class="tab" data-page="customers">Customers</button>
         <button class="tab" data-page="dashboard">Business Dashboard</button>
+        <button class="tab" data-page="reports">Business Reports</button>
         <button class="tab" data-page="settings">⚙ Settings</button>
         <button class="tab" data-page="journal">📒 Journal & Ledger</button>
         <button class="tab" data-page="totalPayments">₹ Total Payments</button>
@@ -153,6 +154,49 @@
           <p class="muted small">Green bars show received payments; blue bars show recorded expenses. The amount beside each month is its balance.</p>
           <div id="dashboardMonthlyRows" class="dashboard-monthly-rows"><p class="muted">Monthly figures will appear here.</p></div>
           <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+
+      <section id="reportsPage" class="page hidden">
+        <section class="panel business-report-panel">
+          <div class="section-head report-controls">
+            <div><h2>Business Reports</h2><p class="muted">Review income, pending bills and expenses for a selected period.</p></div>
+            <button type="button" class="secondary" id="refreshReportsBtn">Refresh data</button>
+          </div>
+          <div class="fields two report-controls">
+            <label>Report period
+              <select id="reportPeriod">
+                <option value="month" selected>This month</option>
+                <option value="day">Today</option>
+                <option value="week">This week</option>
+                <option value="year">This year</option>
+                <option value="all">All time</option>
+                <option value="custom">Custom dates</option>
+              </select>
+            </label>
+          </div>
+          <div id="reportCustomDates" class="fields two report-controls hidden">
+            <label>From date<input id="reportFrom" type="date"></label>
+            <label>To date<input id="reportTo" type="date"></label>
+          </div>
+          <div class="report-range">Report period: <strong id="reportRangeLabel">Loading…</strong></div>
+          <div class="business-kpi-grid report-kpi-grid">
+            <article class="business-kpi"><span>Bills created</span><strong id="reportBillCount">0</strong><small id="reportBillValue">₹0.00 bill value</small></article>
+            <article class="business-kpi"><span>Payments received</span><strong id="reportReceived">₹0.00</strong><small id="reportPaidCount">0 paid bills</small></article>
+            <article class="business-kpi"><span>Pending payments</span><strong id="reportPending">₹0.00</strong><small id="reportPendingCount">0 pending bills</small></article>
+            <article class="business-kpi"><span>Recorded expenses</span><strong id="reportExpenseTotal">₹0.00</strong><small id="reportExpenseCount">0 expenses</small></article>
+            <article class="business-kpi"><span>Estimated net</span><strong id="reportNet">₹0.00</strong><small>Received payments minus expenses</small></article>
+          </div>
+          <hr>
+          <h3>Expenses by category</h3>
+          <div id="reportExpenseCategories" class="report-expense-categories"><p class="muted">Expense breakdown will appear here.</p></div>
+          <p id="reportSummaryNote" class="muted small"></p>
+          <div class="button-row report-controls">
+            <button type="button" id="downloadReportCsvBtn">Download report CSV</button>
+            <button type="button" class="secondary" id="printBusinessReportBtn">Print / Save as PDF</button>
+          </div>
+          <p id="reportsMessage" class="message" role="status" aria-live="polite"></p>
         </section>
       </section>
 
@@ -403,7 +447,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
   <script>
     // Show the branded opening screen briefly on each fresh app launch.
     window.setTimeout(() => {
