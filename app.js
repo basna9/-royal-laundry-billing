@@ -1710,25 +1710,252 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       .map(row => row.map(cell).join(",")).join("\r\n");
   }
 
+
+  function exportDateLabel(value) {
+    if (!value) return "—";
+    const date = new Date(value.length === 10 ? value + "T00:00:00" : value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN");
+  }
+
+  function exportMoney(value) {
+    return "INR " + Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function billItemsLabel(items) {
+    if (!Array.isArray(items) || !items.length) return "—";
+    return items.map(item => {
+      if (typeof item === "string") return item;
+      if (!item || typeof item !== "object") return String(item ?? "");
+      const name = item.name || item.item || item.description || item.cloth || item.service || "Item";
+      const quantity = item.quantity ?? item.qty;
+      const amount = item.total ?? item.amount;
+      return String(name) + (quantity !== undefined ? " × " + quantity : "") +
+        (amount !== undefined ? " (" + exportMoney(amount) + ")" : "");
+    }).join("; ");
+  }
+
+  function createExportPdf(title, subtitle, orientation) {
+    const pdf = new window.jspdf.jsPDF({ orientation, unit: "mm", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = orientation === "landscape" ? 10 : 12;
+    const contentWidth = pageWidth - margin * 2;
+    let y = 37;
+    const header = (continued = false) => {
+      pdf.setFillColor(22, 92, 70);
+      pdf.rect(0, 0, pageWidth, 27, "F");
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(continued ? 12 : 16);
+      pdf.text(continued ? "ROYAL LAUNDRY · " + title.toUpperCase() : "ROYAL LAUNDRY", margin, 11);
+      if (!continued) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.text(title.toUpperCase(), margin, 19);
+      }
+      pdf.setTextColor(55, 65, 60);
+      y = 35;
+      if (!continued) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.text(subtitle, margin, y);
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(110, 118, 113);
+        pdf.text("Generated: " + new Date().toLocaleDateString("en-IN"), pageWidth - margin, y, { align: "right" });
+        y += 9;
+      }
+    };
+    const newPage = () => { pdf.addPage(); header(true); };
+    const ensure = height => { if (y + height > pageHeight - 18) newPage(); };
+    const section = label => {
+      ensure(13);
+      pdf.setFillColor(232, 242, 237);
+      pdf.roundedRect(margin, y - 4, contentWidth, 9, 1.5, 1.5, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      pdf.setTextColor(22, 92, 70);
+      pdf.text(label, margin + 3, y + 1);
+      y += 12;
+    };
+    const summary = metrics => {
+      const gap = 4;
+      const columns = metrics.length > 3 ? 4 : metrics.length;
+      const width = (contentWidth - gap * (columns - 1)) / columns;
+      for (let index = 0; index < metrics.length; index += columns) {
+        ensure(20);
+        for (let col = 0; col < columns; col += 1) {
+          const metric = metrics[index + col];
+          if (!metric) continue;
+          const x = margin + col * (width + gap);
+          pdf.setFillColor(247, 249, 248);
+          pdf.setDrawColor(222, 230, 226);
+          pdf.roundedRect(x, y, width, 17, 1.5, 1.5, "FD");
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(7);
+          pdf.setTextColor(93, 105, 99);
+          pdf.text(metric[0], x + 2.5, y + 6);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(9);
+          pdf.setTextColor(35, 48, 42);
+          pdf.text(String(metric[1]), x + 2.5, y + 12.5);
+        }
+        y += 20;
+      }
+      y += 3;
+    };
+    const table = (columns, rows) => {
+      const drawHead = () => {
+        ensure(10);
+        pdf.setFillColor(22, 92, 70);
+        pdf.rect(margin, y - 4, contentWidth, 9, "F");
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7);
+        pdf.setTextColor(255, 255, 255);
+        let x = margin + 2;
+        columns.forEach(column => { pdf.text(column.label, x, y + 1); x += column.width; });
+        y += 9;
+      };
+      drawHead();
+      if (!rows.length) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8.5);
+        pdf.setTextColor(90, 100, 95);
+        pdf.text("No records found for this export.", margin + 2, y + 3);
+        y += 10;
+        return;
+      }
+      rows.forEach((row, rowIndex) => {
+        const wrapped = columns.map((column, index) =>
+          pdf.splitTextToSize(String(row[index] ?? "—"), Math.max(8, column.width - 4))
+        );
+        const rowHeight = Math.max(7, ...wrapped.map(lines => lines.length * 3.6 + 3));
+        if (y + rowHeight > pageHeight - 18) { newPage(); drawHead(); }
+        if (rowIndex % 2 === 0) {
+          pdf.setFillColor(247, 249, 248);
+          pdf.rect(margin, y - 4, contentWidth, rowHeight, "F");
+        }
+        let x = margin + 2;
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7);
+        pdf.setTextColor(45, 55, 50);
+        wrapped.forEach((lines, index) => { pdf.text(lines, x, y); x += columns[index].width; });
+        y += rowHeight;
+        pdf.setDrawColor(232, 237, 233);
+        pdf.line(margin, y - 1, pageWidth - margin, y - 1);
+      });
+    };
+    const finish = () => {
+      const pages = pdf.internal.getNumberOfPages();
+      for (let page = 1; page <= pages; page += 1) {
+        pdf.setPage(page);
+        pdf.setDrawColor(220, 226, 222);
+        pdf.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7);
+        pdf.setTextColor(120, 128, 123);
+        pdf.text("Royal Laundry & Dry Cleaners", margin, pageHeight - 7);
+        pdf.text("Page " + page + " of " + pages, pageWidth - margin, pageHeight - 7, { align: "right" });
+      }
+      return pdf;
+    };
+    header(false);
+    return { pdf, section, summary, table, finish };
+  }
+
+  async function saveOrShareExportPdf(pdf, filename, title) {
+    const blob = pdf.output("blob");
+    const file = new File([blob], filename, { type: "application/pdf" });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title });
+        return "PDF ready to share or save.";
+      } catch (error) {
+        if (error && error.name === "AbortError") return "PDF created. Tap the PDF option again to reopen sharing.";
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return "PDF created. If it opens in preview, use Share to save it to Files.";
+  }
+
+  function buildBillsExportPdf(bills) {
+    const records = [...bills].sort((a, b) => String(b.bill_date || b.created_at || "").localeCompare(String(a.bill_date || a.created_at || "")));
+    const total = records.reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const paid = records.filter(bill => bill.payment_status === "PAID").reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const pending = records.filter(bill => bill.payment_status !== "PAID").reduce((sum, bill) => sum + Number(bill.total || 0), 0);
+    const doc = createExportPdf("Bills Export", "Complete bill register · " + records.length + " records", "landscape");
+    doc.section("BILL SUMMARY");
+    doc.summary([["Total bills", records.length], ["Total bill value", exportMoney(total)], ["Payments received", exportMoney(paid)], ["Pending amount", exportMoney(pending)]]);
+    doc.section("BILL REGISTER");
+    doc.table([
+      { label: "DATE", width: 23 }, { label: "BILL NO.", width: 20 },
+      { label: "CUSTOMER", width: 39 }, { label: "PHONE", width: 27 },
+      { label: "ITEMS / SERVICES", width: 82 }, { label: "STATUS", width: 27 },
+      { label: "DELIVERY", width: 28 }, { label: "TOTAL", width: 31 }
+    ], records.map(bill => [
+      exportDateLabel(bill.bill_date), bill.bill_number || "—", bill.customer_name || "—",
+      bill.customer_phone || "—", billItemsLabel(bill.items),
+      bill.payment_status === "PAID" ? "PAID" : "PENDING",
+      exportDateLabel(bill.delivery_date), exportMoney(bill.total)
+    ]));
+    return doc.finish();
+  }
+
+  function buildExpensesExportPdf(expenses) {
+    const records = [...expenses].sort((a, b) => String(b.expense_date || b.created_at || "").localeCompare(String(a.expense_date || a.created_at || "")));
+    const total = records.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+    const doc = createExportPdf("Expenses Export", "Complete expense register · " + records.length + " records", "portrait");
+    doc.section("EXPENSE SUMMARY");
+    doc.summary([["Expense records", records.length], ["Total expenses", exportMoney(total)]]);
+    doc.section("EXPENSE REGISTER");
+    doc.table([
+      { label: "DATE", width: 27 }, { label: "CATEGORY", width: 34 },
+      { label: "DESCRIPTION", width: 57 }, { label: "PAYMENT", width: 31 },
+      { label: "AMOUNT", width: 35 }
+    ], records.map(expense => [
+      exportDateLabel(expense.expense_date), expense.category || "—",
+      expense.description || "—", expense.payment_method || "—", exportMoney(expense.amount)
+    ]));
+    return doc.finish();
+  }
+
   async function runDataExport(kind) {
     if (!sb || !currentUser) {
       message("exportMessage", "Please sign in before downloading your records.", true);
       return;
     }
-    const buttons = ["exportBillsCsvBtn", "exportExpensesCsvBtn", "exportFullBackupBtn"]
+    const buttons = ["exportBillsCsvBtn", "exportBillsPdfBtn", "exportExpensesCsvBtn", "exportExpensesPdfBtn", "exportFullBackupBtn"]
       .map(id => $(id)).filter(Boolean);
     buttons.forEach(button => { button.disabled = true; });
     message("exportMessage", "Preparing your secure account export…");
     try {
       const stamp = new Date().toISOString().slice(0, 10);
-      if (kind === "bills") {
+      if (kind === "bills" || kind === "bills-pdf") {
         const bills = await fetchAllOwnedRows("bills");
-        downloadExportFile("royal-laundry-bills-" + stamp + ".csv", rowsToCsv(bills), "text/csv");
-        message("exportMessage", bills.length + " bill records exported.");
-      } else if (kind === "expenses") {
+        if (kind === "bills-pdf") {
+          const pdf = buildBillsExportPdf(bills);
+          const result = await saveOrShareExportPdf(pdf, "royal-laundry-bills-" + stamp + ".pdf", "Royal Laundry Bills Export");
+          message("exportMessage", bills.length + " bill records included. " + result);
+        } else {
+          downloadExportFile("royal-laundry-bills-" + stamp + ".csv", rowsToCsv(bills), "text/csv");
+          message("exportMessage", bills.length + " bill records exported as CSV.");
+        }
+      } else if (kind === "expenses" || kind === "expenses-pdf") {
         const expenses = await fetchAllOwnedRows("expenses");
-        downloadExportFile("royal-laundry-expenses-" + stamp + ".csv", rowsToCsv(expenses), "text/csv");
-        message("exportMessage", expenses.length + " expense records exported.");
+        if (kind === "expenses-pdf") {
+          const pdf = buildExpensesExportPdf(expenses);
+          const result = await saveOrShareExportPdf(pdf, "royal-laundry-expenses-" + stamp + ".pdf", "Royal Laundry Expenses Export");
+          message("exportMessage", expenses.length + " expense records included. " + result);
+        } else {
+          downloadExportFile("royal-laundry-expenses-" + stamp + ".csv", rowsToCsv(expenses), "text/csv");
+          message("exportMessage", expenses.length + " expense records exported as CSV.");
+        }
       } else {
         const [bills, expenses] = await Promise.all([
           fetchAllOwnedRows("bills"),
@@ -1754,7 +1981,9 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
   }
 
   $("exportBillsCsvBtn").addEventListener("click", () => runDataExport("bills"));
+  $("exportBillsPdfBtn").addEventListener("click", () => runDataExport("bills-pdf"));
   $("exportExpensesCsvBtn").addEventListener("click", () => runDataExport("expenses"));
+  $("exportExpensesPdfBtn").addEventListener("click", () => runDataExport("expenses-pdf"));
   $("exportFullBackupBtn").addEventListener("click", () => runDataExport("full"));
 
   const photoViewer = $("billPhotoViewer");
