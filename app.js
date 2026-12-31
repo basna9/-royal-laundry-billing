@@ -1412,24 +1412,28 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       const gap = 5;
       const cardWidth = (contentWidth - gap) / 2;
       const cardHeight = 19;
-      metrics.forEach((metric, index) => {
-        const col = index % 2;
-        const x = margin + col * (cardWidth + gap);
-        if (col === 0) ensureSpace(cardHeight + 4);
-        const rowY = y + Math.floor(index / 2) * (cardHeight + 3);
-        pdf.setFillColor(247, 249, 248);
-        pdf.setDrawColor(222, 230, 226);
-        pdf.roundedRect(x, rowY, cardWidth, cardHeight, 2, 2, "FD");
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(8);
-        pdf.setTextColor(93, 105, 99);
-        pdf.text(metric[0], x + 4, rowY + 7);
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(10);
-        pdf.setTextColor(35, 48, 42);
-        pdf.text(metric[1], x + 4, rowY + 14);
-      });
-      y += Math.ceil(metrics.length / 2) * (cardHeight + 3) + 5;
+      for (let index = 0; index < metrics.length; index += 2) {
+        ensureSpace(cardHeight + 4);
+        const rowY = y;
+        for (let col = 0; col < 2; col += 1) {
+          const metric = metrics[index + col];
+          if (!metric) continue;
+          const x = margin + col * (cardWidth + gap);
+          pdf.setFillColor(247, 249, 248);
+          pdf.setDrawColor(222, 230, 226);
+          pdf.roundedRect(x, rowY, cardWidth, cardHeight, 2, 2, "FD");
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(8);
+          pdf.setTextColor(93, 105, 99);
+          pdf.text(metric[0], x + 4, rowY + 7);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(10);
+          pdf.setTextColor(35, 48, 42);
+          pdf.text(metric[1], x + 4, rowY + 14);
+        }
+        y += cardHeight + 3;
+      }
+      y += 2;
 
       sectionTitle("EXPENSES BY CATEGORY");
       pdf.setFont("helvetica", "bold");
