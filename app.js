@@ -1328,16 +1328,80 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       message("reportsMessage", "Report CSV downloaded.");
     } catch (error) { message("reportsMessage", error.message || "Could not export report.", true); }
   });
-  $("printBusinessReportBtn").addEventListener("click", () => {
+  $("printBusinessReportBtn").addEventListener("click", async () => {
+    const button = $("printBusinessReportBtn");
+    button.disabled = true;
+    button.textContent = "Preparing PDF…";
     try {
+      if (!window.html2canvas) throw new Error("The PDF image tool could not load. Please check your internet connection.");
+      if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("The PDF generator could not load. Please check your internet connection.");
       renderBusinessReport();
-      document.body.classList.add("report-printing");
-      window.print();
-      // Mobile print sheets may open asynchronously; keep print layout active until afterprint.
-      window.setTimeout(() => document.body.classList.remove("report-printing"), 60000);
-    } catch (error) { message("reportsMessage", error.message || "Could not prepare report.", true); }
+      const reportElement = $("reportsPage").querySelector(".panel") || $("reportsPage");
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await window.html2canvas(reportElement, {
+        scale: Math.min(2, window.devicePixelRatio || 1),
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false
+      });
+      const JsPDF = window.jspdf.jsPDF;
+      const pdf = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const margin = 10;
+      const pageWidth = 210 - margin * 2;
+      const pageHeight = 297 - margin * 2;
+      const sourcePageHeight = Math.floor(canvas.width * pageHeight / pageWidth);
+      let page = 0;
+      for (let sourceY = 0; sourceY < canvas.height; sourceY += sourcePageHeight) {
+        const sliceHeight = Math.min(sourcePageHeight, canvas.height - sourceY);
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = sliceHeight;
+        slice.getContext("2d").drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+        if (page > 0) pdf.addPage();
+        const imageHeight = sliceHeight * pageWidth / canvas.width;
+        pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, pageWidth, imageHeight, undefined, "FAST");
+        page += 1;
+      }
+      const filename = "royal-laundry-business-report-" + isoToday() + ".pdf";
+      const blob = pdf.output("blob");
+      const file = new File([blob], filename, { type: "application/pdf" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Royal Laundry Business Report" });
+          message("reportsMessage", "PDF is ready to share or save.");
+        } catch (shareError) {
+          if (shareError && shareError.name === "AbortError") {
+            message("reportsMessage", "PDF created. You can tap Print / Save as PDF again to reopen the share options.");
+          } else {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+            message("reportsMessage", "PDF created. If it opens in a preview, use Share to save it to Files.");
+          }
+        }
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        message("reportsMessage", "PDF created. If it opens in a preview, use Share to save it to Files.");
+      }
+    } catch (error) {
+      message("reportsMessage", error.message || "Could not create the PDF report.", true);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Print / Save as PDF";
+    }
   });
-  window.addEventListener("afterprint", () => document.body.classList.remove("report-printing"));
 
 
 
