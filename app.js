@@ -1728,9 +1728,15 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
       if (!item || typeof item !== "object") return String(item ?? "");
       const name = item.name || item.item || item.description || item.cloth || item.service || "Item";
       const quantity = item.quantity ?? item.qty;
-      const amount = item.total ?? item.amount;
+      const amount = item.line_total ?? item.total ?? item.amount;
+      const rates = [
+        item.washing_rate ? "Wash " + exportMoney(item.washing_rate) : "",
+        item.ironing_rate ? "Iron " + exportMoney(item.ironing_rate) : "",
+        item.dry_cleaning_rate ? "Dry clean " + exportMoney(item.dry_cleaning_rate) : ""
+      ].filter(Boolean).join(", ");
       return String(name) + (quantity !== undefined ? " × " + quantity : "") +
-        (amount !== undefined ? " (" + exportMoney(amount) + ")" : "");
+        (amount !== undefined ? " (" + exportMoney(amount) + ")" : "") +
+        (rates ? " [" + rates + "]" : "");
     }).join("; ");
   }
 
@@ -1896,7 +1902,7 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     doc.table([
       { label: "DATE", width: 23 }, { label: "BILL NO.", width: 20 },
       { label: "CUSTOMER", width: 39 }, { label: "PHONE", width: 27 },
-      { label: "ITEMS / SERVICES", width: 82 }, { label: "STATUS", width: 27 },
+      { label: "ITEMS / SERVICES", width: 78 }, { label: "STATUS", width: 27 },
       { label: "DELIVERY", width: 28 }, { label: "TOTAL", width: 31 }
     ], records.map(bill => [
       exportDateLabel(bill.bill_date), bill.bill_number || "—", bill.customer_name || "—",
