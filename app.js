@@ -71,6 +71,7 @@ function setPage(name) {
 }
   
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+  $("refreshDressPhotosBtn").addEventListener("click", loadDressPhotos);
   document.querySelectorAll(".journal-tab").forEach(button =>
     button.addEventListener("click", () => setJournalTab(button.dataset.journalTab))
   );
@@ -2077,6 +2078,8 @@ $("billNumber").value = /^\d+$/.test(String(bill.bill_number ?? ""))
     photoViewer.classList.add("hidden");
     photoViewer.setAttribute("aria-hidden", "true");
     $("billPhotoViewerImage").src = "";
+    const caption = $("billPhotoViewerCaption");
+    if (caption) caption.textContent = "Tap × or outside the photo to close";
     document.body.classList.remove("photo-viewer-open");
   };
   $("billPhotoViewerClose")?.addEventListener("click", closePhotoViewer);
