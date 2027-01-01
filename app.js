@@ -39,6 +39,7 @@ function setPage(name) {
   $("pageTitle").textContent = ({
     new: "New bill",
     saved: "Saved bills",
+    dressPhotos: "Dress Photos",
     settings: "Settings",
     journal: "Journal & Ledger",
     totalPayments: "Total Payments",
@@ -51,6 +52,7 @@ function setPage(name) {
   if (name === "dashboard") loadBusinessDashboard();
   if (name === "reports") loadBusinessReports();
   if (name === "saved") renderSaved();
+  if (name === "dressPhotos") loadDressPhotos();
   if (name === "customers") loadCustomerHistory();
   if (name === "totalPayments") loadTotalPayments();
   if (name === "clothesCollection") loadCollectionBills();
@@ -344,6 +346,83 @@ if (!Number.isSafeInteger(billNumber) || billNumber < 1) {
     if(error){message("billMessage","Could not load bills: "+error.message,true);return;}
     billsCache=data||[]; renderSaved();
   }
+
+async function loadDressPhotos() {
+  const grid = $("dressPhotosGrid");
+  const status = $("dressPhotosMessage");
+  if (!grid || !status) return;
+  if (!sb || !currentUser) {
+    grid.innerHTML = '<p class="muted">Sign in to view your private dress photos.</p>';
+    status.textContent = "";
+    return;
+  }
+
+  status.textContent = "Loading private dress photos…";
+  grid.innerHTML = "";
+  try {
+    const bills = await fetchAllOwnedRows("bills");
+    const photoEntries = [];
+    const storage = sb.storage.from("private-bill-photos");
+
+    for (let start = 0; start < bills.length; start += 6) {
+      const batch = bills.slice(start, start + 6);
+      const batchResults = await Promise.all(batch.map(async bill => {
+        const prefix = currentUser.id + "/" + bill.id;
+        const { data: files, error } = await storage.list(prefix, {
+          limit: 100,
+          sortBy: { column: "created_at", order: "asc" }
+        });
+        if (error) throw error;
+        const imageFiles = (files || []).filter(file => file.name && !file.name.endsWith("/"));
+        return Promise.all(imageFiles.map(async file => {
+          const path = prefix + "/" + file.name;
+          const { data, error: signError } = await storage.createSignedUrl(path, 3600);
+          if (signError) return null;
+          return {
+            url: data.signedUrl,
+            billNumber: bill.bill_number || "—",
+            billId: bill.id
+          };
+        }));
+      }));
+      batchResults.flat().forEach(photo => { if (photo) photoEntries.push(photo); });
+    }
+
+    if (!photoEntries.length) {
+      grid.innerHTML = '<p class="muted">No dress photos have been uploaded yet. Add photos from Saved Bills and they will appear here.</p>';
+      status.textContent = "0 photos";
+      return;
+    }
+
+    grid.innerHTML = photoEntries.map(photo => `
+      <figure class="dress-photo-card">
+        <button type="button" class="dress-photo-open" data-dress-photo-url="${safe(photo.url)}" data-dress-photo-bill="${safe(photo.billNumber)}" aria-label="View dress photo for bill number ${safe(photo.billNumber)}">
+          <img src="${safe(photo.url)}" alt="Private dress photo for bill number ${safe(photo.billNumber)}" loading="lazy">
+        </button>
+        <figcaption>Bill No. ${safe(photo.billNumber)}</figcaption>
+      </figure>
+    `).join("");
+
+    grid.querySelectorAll("[data-dress-photo-url]").forEach(button => {
+      button.addEventListener("click", () => {
+        const viewer = $("billPhotoViewer");
+        const image = $("billPhotoViewerImage");
+        if (!viewer || !image) return;
+        image.src = button.dataset.dressPhotoUrl;
+        const caption = $("billPhotoViewerCaption");
+        if (caption) caption.textContent = "Bill No. " + button.dataset.dressPhotoBill;
+        viewer.classList.remove("hidden");
+        viewer.setAttribute("aria-hidden", "false");
+        document.body.classList.add("photo-viewer-open");
+      });
+    });
+    status.textContent = photoEntries.length + (photoEntries.length === 1 ? " photo" : " photos");
+  } catch (error) {
+    grid.innerHTML = '<p class="muted">Could not load dress photos: ' + safe(error?.message || "Please try again.") + '</p>';
+    status.textContent = "Unable to load photos.";
+  }
+}
+
  async function loadBillPhotoGallery(billId) {
   const gallery = $("savedBills").querySelector(`[data-photo-gallery="${CSS.escape(String(billId))}"]`);
   if (!gallery || !currentUser || !sb) return;
